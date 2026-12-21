@@ -2,6 +2,7 @@
 
 Uso:  python telegram.py briefing/briefing-AAAA-MM-GG-HHMM.md [altri file…]
       python telegram.py --prova briefing/…md   (mostra il messaggio senza inviarlo)
+      python telegram.py --annuncio messaggi/benvenuto.html [--fissa]   (messaggio libero, eventualmente fissato)
 
 Servono due variabili d'ambiente (in GitHub: Settings → Secrets → Actions):
   TELEGRAM_BOT_TOKEN  la chiave del bot creato con @BotFather
@@ -13,6 +14,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 
@@ -48,15 +50,44 @@ def messaggio(percorso):
             f"🌍 <a href=\"{URL_SITO}/\">Piazza Globale</a> · mercati, economia, crypto e mondo")
 
 
+def chiama(metodo, token, **campi):
+    """Chiama un metodo dell'API dei bot; restituisce la risposta (anche in caso di rifiuto)."""
+    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/{metodo}",
+                                 data=urllib.parse.urlencode(campi).encode())
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as err:
+        return json.load(err)
+
+
 def invia(testo, token, chat):
-    dati = urllib.parse.urlencode({"chat_id": chat, "text": testo, "parse_mode": "HTML",
-                                   "disable_web_page_preview": "false"}).encode()
-    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=dati)
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.load(r).get("ok", False)
+    return chiama("sendMessage", token, chat_id=chat, text=testo, parse_mode="HTML",
+                  disable_web_page_preview="false").get("ok", False)
+
+
+def annuncio(percorso, fissa, token, chat):
+    """Pubblica un messaggio già scritto (file HTML in messaggi/) e, se richiesto, lo fissa in alto."""
+    with open(percorso, encoding="utf-8") as f:
+        testo = f.read().strip()
+    r = chiama("sendMessage", token, chat_id=chat, text=testo, parse_mode="HTML", disable_web_page_preview="true")
+    if not r.get("ok"):
+        sys.exit(f"Telegram ha rifiutato il messaggio: {r.get('description')}")
+    print(percorso, "→ pubblicato")
+    if fissa:
+        p = chiama("pinChatMessage", token, chat_id=chat, message_id=r["result"]["message_id"],
+                   disable_notification="true")
+        print("→ fissato in alto" if p.get("ok") else
+              f"→ non fissato: {p.get('description')} (al bot serve il permesso 'Modifica messaggi altrui')")
 
 
 def main(argv):
+    if argv and argv[0] == "--annuncio":
+        token, chat = os.environ.get("TELEGRAM_BOT_TOKEN"), os.environ.get("TELEGRAM_CHAT_ID")
+        if not (token and chat):
+            sys.exit("Telegram non configurato (mancano TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID).")
+        annuncio(argv[1], "--fissa" in argv, token, chat)
+        return
     prova = "--prova" in argv
     file_ = [a for a in argv if not a.startswith("--")
              and os.path.basename(a).startswith("briefing-") and a.endswith(".md")

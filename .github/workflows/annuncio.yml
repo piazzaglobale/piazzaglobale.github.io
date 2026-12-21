@@ -1,0 +1,43 @@
+# Pubblica sul canale Telegram un messaggio già scritto nella cartella messaggi/ (es. benvenuto, avvisi).
+# Si avvia a mano: Actions → "Annuncio su Telegram" → Run workflow.
+name: Annuncio su Telegram
+
+on:
+  workflow_dispatch:
+    inputs:
+      messaggio:
+        description: "File del messaggio (dentro messaggi/)"
+        default: "messaggi/benvenuto.html"
+        required: true
+      fissa:
+        description: "Fissarlo in alto nel canale?"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+jobs:
+  annuncio:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pubblica il messaggio
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          MESSAGGIO: ${{ inputs.messaggio }}
+          FISSA: ${{ inputs.fissa }}
+        run: |
+          case "$MESSAGGIO" in
+            messaggi/*.html) ;;
+            *) echo "Il messaggio deve essere un file .html nella cartella messaggi/"; exit 1 ;;
+          esac
+          if [ "$FISSA" = "true" ]; then
+            python telegram.py --annuncio "$MESSAGGIO" --fissa
+          else
+            python telegram.py --annuncio "$MESSAGGIO"
+          fi

@@ -14,6 +14,7 @@ import json
 import os
 import re
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -62,6 +63,18 @@ def chiama(metodo, token, **campi):
 
 
 def invia(testo, token, chat):
+    """Briefing con la card del giorno: foto con il testo come didascalia se ci sta (max 1024 caratteri),
+    altrimenti foto con titolo e poi il testo. Se la foto non va, solo testo."""
+    card = f"{URL_SITO}/card.png?v={int(time.time())}"  # ?v= : Telegram non riusa una copia vecchia
+    visibile = html.unescape(re.sub(r"<[^>]+>", "", testo))
+    if len(visibile) <= 1024:
+        if chiama("sendPhoto", token, chat_id=chat, photo=card, caption=testo, parse_mode="HTML").get("ok"):
+            return True
+    else:
+        titolo = testo.split("\n", 1)[0]
+        if chiama("sendPhoto", token, chat_id=chat, photo=card, caption=titolo, parse_mode="HTML").get("ok"):
+            return chiama("sendMessage", token, chat_id=chat, text=testo, parse_mode="HTML",
+                          disable_web_page_preview="true").get("ok", False)
     return chiama("sendMessage", token, chat_id=chat, text=testo, parse_mode="HTML",
                   disable_web_page_preview="false").get("ok", False)
 

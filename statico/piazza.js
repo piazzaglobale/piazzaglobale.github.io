@@ -8,6 +8,17 @@
   }[L];
   var ROMA = "Europe/Rome", DAY = 864e5;
 
+  /* ---- pulsante "Copia link" ---- */
+  document.addEventListener("click", function (ev) {
+    var b = ev.target.closest && ev.target.closest("[data-copia]");
+    if (!b || !navigator.clipboard) return;
+    navigator.clipboard.writeText(b.getAttribute("data-copia")).then(function () {
+      var prima = b.textContent;
+      b.textContent = b.getAttribute("data-ok");
+      setTimeout(function () { b.textContent = prima; }, 1800);
+    });
+  });
+
   /* ---- tempi relativi ("12 min fa") ---- */
   function relativo(t) {
     var m = Math.round((Date.now() - new Date(t)) / 6e4);

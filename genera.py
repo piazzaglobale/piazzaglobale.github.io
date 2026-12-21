@@ -11,10 +11,12 @@ import os
 import posixpath
 import re
 import shutil
+import urllib.parse
 from datetime import datetime, timedelta, timezone
 
 import analisi
 import config_sito as C
+import immagini
 import raccolta
 import testi as TX
 import traduci
@@ -508,6 +510,21 @@ def box_telegram(L):
             f'<p>{t["tg_txt"]}</p></div>{tg_link("btn tg-btn", t["tg_cta"])}</section>')
 
 
+# ---------------------------------------------------------------- condivisione
+def condividi(L, cur, testo):
+    """Pulsanti per condividere la pagina: WhatsApp, Telegram, X, Facebook e copia link."""
+    t = TX.T[L]
+    url = C.URL_SITO.rstrip("/") + "/" + cur
+    q = urllib.parse.quote
+    voci = [("wa", "WhatsApp", f"https://wa.me/?text={q(testo + ' ' + url)}"),
+            ("tgs", "Telegram", f"https://t.me/share/url?url={q(url)}&text={q(testo)}"),
+            ("x", "X", f"https://x.com/intent/post?text={q(testo)}&url={q(url)}"),
+            ("fb", "Facebook", f"https://www.facebook.com/sharer/sharer.php?u={q(url)}")]
+    bottoni = "".join(f'<a class="sh sh-{k}" href="{e(h)}" target="_blank" rel="noopener">{n}</a>' for k, n, h in voci)
+    return (f'<div class="share"><span class="share-k">{t["cond"]}</span>{bottoni}'
+            f'<button type="button" class="sh sh-cp" data-copia="{e(url)}" data-ok="{e(t["copiato"])}">{t["copia"]}</button></div>')
+
+
 def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
     t = TX.T[L]
     descr = descr or t["descrizione"]
@@ -520,7 +537,9 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
     ads = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(C.ADSENSE_CLIENT)}" '
            f'crossorigin="anonymous"></script>') if C.ADSENSE_CLIENT else ""
     voci = "".join(f'<a href="{rel(cur, percorso(L, k))}"{" class=on aria-current=page" if k == attiva else ""}>{t["nav"][k]}</a>'
-                   for k in ("home", "mercati", "notizie", "briefing", "chi"))
+                   for k in ("home", "mercati", "oggi", "notizie", "briefing", "chi"))
+    # anteprima dei link condivisi (immagine rigenerata a ogni aggiornamento, ?v= per evitare copie vecchie)
+    og_img = f'{url}{"og.png" if L == "it" else "og-en.png"}?v={ADESSO.strftime("%Y%m%d%H%M")}'
     lingue = "".join(
         f'<a href="{rel(cur, alt.get(l, percorso(l, "home")))}" hreflang="{l}" lang="{l}"{" class=on" if l == L else ""} title="{TX.T[l]["lang_nome"]}">{l.upper()}</a>'
         for l in C.LINGUE)
@@ -535,6 +554,12 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
 <meta property="og:title" content="{e(titolo_completo)}">
 <meta property="og:description" content="{e(descr)}">
 <meta property="og:type" content="website">
+<meta property="og:url" content="{e(url + cur)}">
+<meta property="og:site_name" content="{e(C.NOME_SITO)}">
+<meta property="og:image" content="{e(og_img)}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="{"it_IT" if L == "it" else "en_GB"}">
 <meta name="theme-color" content="#0b1d39">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a5fd0'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2.4'/%3E%3Cellipse cx='16' cy='16' rx='4' ry='9' fill='none' stroke='white' stroke-width='2.2'/%3E%3Cpath d='M7 16 H25' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E">
@@ -560,7 +585,7 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
   <div class="wrap">
     <div class="foot-grid">
       <div><a class="logo" href="{rel(cur, percorso(L, "home"))}"><span class="logo-m" aria-hidden="true"></span><span>{e(C.NOME_SITO)}</span></a><p>{e(t["descrizione"])}</p></div>
-      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{"<br>" + tg_link("", "Telegram") if C.TELEGRAM else ""}</p></div>
+      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{"<br>" + tg_link("", "Telegram") if C.TELEGRAM else ""}</p></div>
       <div><strong>{t["legali_l"]}</strong><p><a href="{rel(cur, percorso(L, "chi"))}">{t["chi_l"]}</a><br><a href="{rel(cur, percorso(L, "legali"))}">{t["legali_l"]}</a><br><a href="{rel(cur, percorso(L, "privacy"))}">{t["privacy_l"]}</a></p></div>
       <div><strong>{t["foot_fonti"]}</strong><p>{t["fonti_txt"]} · Crypto: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Fear &amp; Greed: <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a> · Charts: <a href="https://www.tradingview.com" target="_blank" rel="noopener">TradingView</a> · <a href="https://www.gdeltproject.org" target="_blank" rel="noopener">GDELT</a> · Translation: <a href="https://www.argosopentech.com" target="_blank" rel="noopener">Argos Translate</a></p></div>
     </div>
@@ -706,6 +731,7 @@ def pagina_mercati(L, monete, fg):
     corpo = f"""{ticker(L)}
 <main class="wrap">
   {intestazione(t["pag_mercati"], t["pag_mercati_sub"])}
+  <nav class="qlinks">{"".join(f'<a href="{rel(cur, url_oggi(L, s))}">{e(s[L]["h1"].split(":")[0])}</a>' for s in TX.OGGI)}</nav>
   {annuncio("alto", L)}
   {riquadro(t["heatmap"], heat, sub=t["heatmap_sub"])}
   <div class="grid2">
@@ -779,7 +805,8 @@ def pagina_briefing(L, b, prec, succ, slug_altre):
     titolo = t["brief_del"].format(q=b["quando"])
     corpo = f"""<main class="wrap narrow"><p class="crumb"><a href="{rel(cur, percorso(L, "home"))}">{t["home"]}</a> / <a href="index.html">{t["brief_t"]}</a></p>
 <h1 class="pt">{e(titolo)}</h1><p class="ai">{t["ai_nota"]}</p>
-{annuncio("alto", L)}<article class="doc">{markdown(b["corpo"])}</article>{box_telegram(L)}{annuncio("basso", L)}{nav}</main>"""
+{condividi(L, cur, f"{titolo} · {C.NOME_SITO}")}
+{annuncio("alto", L)}<article class="doc">{markdown(b["corpo"])}</article>{condividi(L, cur, f"{titolo} · {C.NOME_SITO}")}{box_telegram(L)}{annuncio("basso", L)}{nav}</main>"""
     alt = {l: TX.CARTELLA[l] + f"briefing/{b['slug']}.html" for l in C.LINGUE if b["slug"] in slug_altre.get(l, ())}
     return pagina(L, cur, titolo, corpo, f"{titolo}: {t['sottotitolo']}.", alt=alt, attiva="briefing")
 
@@ -803,6 +830,175 @@ def statica(L, chiave):
     return pagina(L, cur, titolo, corpo, alt={l: percorso(l, chiave) for l in C.LINGUE}, attiva=chiave)
 
 
+# ================================================================ pagine "… oggi" (ricerche Google)
+def leggi_quotazioni(monete):
+    """Valori per pagine "oggi" e card: {fonte: (valore, variazione %, riferimento)}."""
+    q = {}
+    try:
+        for m in raccolta.leggi_mercati():
+            if m.get("valore") is not None:
+                q["yahoo:" + m["simbolo"]] = (m["valore"], m["variazione"], "chiusura")
+    except Exception as ex:
+        print("  quotazioni di borsa non disponibili:", ex)
+    for c in monete:
+        q["crypto:" + c["id"]] = (c.get("current_price"), c.get("price_change_percentage_24h"), "24h")
+    return q
+
+
+def valore_fmt(v, unita, L):
+    if v is None:
+        return "–"
+    if unita == "cambio":
+        return numero(v, 4, L)
+    if unita == "punti":
+        return numero(v, 0 if v >= 1000 else 2, L)
+    return prezzo(v, L) if v >= 1000 else "$" + numero(v, 2, L)
+
+
+def var_testo(v, L):
+    """+1,11% / −0,84% con il segno vero (per testi e immagini)."""
+    if v is None:
+        return "–"
+    return ("+" if v >= 0 else "−") + numero(abs(v), 2, L) + "%"
+
+
+def url_oggi(L, spec):
+    return TX.CARTELLA[L] + spec[L]["file"]
+
+
+def frase_oggi(L, spec, val, var, rif):
+    t, s = TX.T[L], spec[L]
+    v = valore_fmt(val, spec["unita"], L)
+    unita = {"punti": " punti" if L == "it" else " points", "usd": "", "cambio": ""}[spec["unita"]]
+    dove = t["rif_24h"] if rif == "24h" else t["rif_chiusura"]
+    if var is None or abs(var) < 0.005:
+        mov = t["stabile"]
+    else:
+        mov = f'{t["rialzo"] if var > 0 else t["calo"]} ({var_testo(var, L)})'
+    sogg = TX.OGGI_SOGGETTO.get(L, {}).get(spec["k"], s["nome"])
+    if L == "it":
+        return f"{sogg} vale oggi <strong>{v}{unita}</strong>, {mov} {dove}."
+    return f"{sogg} is at <strong>{v}{unita}</strong> today, {mov} {dove}."
+
+
+def altre_oggi(L, cur, quot, salta=None):
+    t = TX.T[L]
+    righe = ""
+    for s in TX.OGGI:
+        if s["k"] == salta:
+            continue
+        val, var, _ = quot.get(s["fonte"], (None, None, None))
+        testo, cls = var_pct(var, L)
+        righe += (f'<tr><td><a href="{rel(cur, url_oggi(L, s))}"><strong>{e(s[L]["nome"])}</strong></a></td>'
+                  f'<td class="r">{valore_fmt(val, s["unita"], L)}</td><td class="r {cls}">{testo}</td>'
+                  f'<td class="r"><a class="more" href="{rel(cur, url_oggi(L, s))}">{t["oggi_vedi"]}</a></td></tr>')
+    return f'<table class="cr qt"><tbody>{righe}</tbody></table>'
+
+
+def faq_jsonld(faq):
+    return ('<script type="application/ld+json">' + json.dumps(
+        {"@context": "https://schema.org", "@type": "FAQPage",
+         "mainEntity": [{"@type": "Question", "name": d, "acceptedAnswer": {"@type": "Answer", "text": r}} for d, r in faq]},
+        ensure_ascii=False).replace("</", "<\\/") + "</script>")
+
+
+def pagina_oggi(L, spec, quot, eventi):
+    t, s = TX.T[L], spec[L]
+    cur = url_oggi(L, spec)
+    val, var, rif = quot.get(spec["fonte"], (None, None, None))
+    agg = t["oggi_agg"].format(data=data_lunga(ADESSO, L), ora=orario(ADESSO))
+    testo_var, cls = var_pct(var, L)
+    extra = ""
+    for fonte, nome in spec.get("extra", []):
+        ev, evar, _ = quot.get(fonte, (None, None, None))
+        if ev is not None:
+            tv_, c_ = var_pct(evar, L)
+            extra += f'<div class="og-x"><span>{e(nome)}</span><strong>{valore_fmt(ev, spec["unita"], L)}</strong><span class="{c_}">{tv_}</span></div>'
+    if val is not None:
+        cifra = (f'<div class="og-v">{valore_fmt(val, spec["unita"], L)}<small>{"" if spec["unita"] != "punti" else (" punti" if L == "it" else " pts")}</small></div>'
+                 f'<div class="og-c {cls}">{testo_var}</div>')
+        frase = f'<p>{frase_oggi(L, spec, val, var, rif)}</p>'
+    else:
+        cifra, frase = "", f'<p>{t["oggi_nodati"]}</p>'
+    # parole intere: "eth" non deve trovare "together", "oro" non deve trovare "coronavirus"
+    cerca = re.compile(r"(?<![\w])(" + "|".join(re.escape(p) for p in spec["parole"]) + r")(?![\w])", re.I)
+    collegate = [n for n in sorted(eventi, key=lambda n: n["ultimo"], reverse=True)
+                 if cerca.search(n["titolo"] + " " + n["t"][L])][:8]
+    grafico = tv("symbol-overview", {"symbols": [[s["nome"], f'{spec["tv"]}|1D']], "chartOnly": False, "isTransparent": True,
+                                     "autosize": True, "showVolume": False, "chartType": "area", "lineWidth": 2,
+                                     "lineColor": "rgba(26,95,208,1)", "topColor": "rgba(26,95,208,0.28)", "bottomColor": "rgba(26,95,208,0.02)",
+                                     "dateRanges": ["1d|1", "1m|30", "3m|60", "12m|1D", "60m|1W", "all|1M"]}, 420, L)
+    faq = "".join(f"<h3>{e(d)}</h3><p>{e(r)}</p>" for d, r in s["faq"])
+    notizie = (riquadro(t["oggi_notizie"].format(n=e(s["nome"])), '<div class="ff">' + "".join(riga_ff(n, L) for n in collegate) + '</div>',
+                        (rel(cur, percorso(L, "notizie")), t["vedi_tutto"])) if collegate else "")
+    corpo = f"""<main class="wrap">
+  <p class="crumb"><a href="{rel(cur, percorso(L, "home"))}">{t["home"]}</a> / <a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a></p>
+  {intestazione(e(s["h1"]), agg)}
+  <div class="layout">
+    <div class="col">
+      <section class="card oggi-hero">{cifra}{extra}{frase}</section>
+      {condividi(L, cur, f'{s["h1"]} · {C.NOME_SITO}')}
+      {annuncio("alto", L)}
+      {riquadro(t["oggi_grafico"].format(n=e(s["nome"])), grafico)}
+      {notizie}
+      {box_telegram(L)}
+      {riquadro(t["oggi_faq"], f'<div class="doc">{faq}</div>')}
+      {annuncio("basso", L)}
+    </div>
+    <aside class="side">
+      {riquadro(t["oggi_altre"], altre_oggi(L, cur, quot, spec["k"]), (rel(cur, percorso(L, "oggi")), t["vedi_tutto"]))}
+      {annuncio("laterale", L)}
+    </aside>
+  </div>
+</main>{faq_jsonld(s["faq"])}"""
+    descr = s["descr"]
+    if val is not None:
+        descr = re.sub(r"<[^>]+>", "", frase_oggi(L, spec, val, var, rif)) + " " + descr
+    alt = {l: url_oggi(l, spec) for l in C.LINGUE}
+    return pagina(L, cur, s["h1"], corpo, descr, alt=alt, attiva="oggi")
+
+
+def pagina_quotazioni(L, quot):
+    t = TX.T[L]
+    cur = percorso(L, "oggi")
+    corpo = f"""<main class="wrap narrow">
+  {intestazione(t["oggi_t"], e(t["oggi_sub"]) + " " + t["oggi_agg"].format(data=data_lunga(ADESSO, L), ora=orario(ADESSO)))}
+  {condividi(L, cur, f'{t["oggi_t"]} · {C.NOME_SITO}')}
+  {annuncio("alto", L)}
+  <section class="card">{altre_oggi(L, cur, quot)}</section>
+  {box_telegram(L)}
+  {annuncio("basso", L)}
+</main>"""
+    return pagina(L, cur, t["oggi_t"], corpo, t["oggi_sub"], alt={l: percorso(l, "oggi") for l in C.LINGUE}, attiva="oggi")
+
+
+def immagini_social(quot, fg):
+    """Card del giorno e anteprime dei link, con i valori principali."""
+    scelta = [("FTSE MIB", "FTSE MIB", "yahoo:FTSEMIB.MI", "punti"), ("DAX", "DAX", "yahoo:^GDAXI", "punti"),
+              ("S&P 500", "S&P 500", "yahoo:^GSPC", "punti"), ("Nasdaq", "Nasdaq", "yahoo:^IXIC", "punti"),
+              ("EUR/USD", "EUR/USD", "yahoo:EURUSD=X", "cambio"), ("Oro", "Gold", "yahoo:GC=F", "usd"),
+              ("Brent", "Brent", "yahoo:BZ=F", "usd"), ("Bitcoin", "Bitcoin", "crypto:bitcoin", "usd"),
+              ("Ethereum", "Ethereum", "crypto:ethereum", "usd")]
+    righe = {L: [] for L in ("it", "en")}
+    for n_it, n_en, fonte, unita in scelta:
+        if fonte not in quot or quot[fonte][0] is None:
+            continue
+        val, var, _ = quot[fonte]
+        for L, nome in (("it", n_it), ("en", n_en)):
+            righe[L].append({"nome": nome, "valore": valore_fmt(val, unita, L), "var": var, "var_txt": var_testo(var, L)})
+    quando = {L: f"{data_lunga(ADESSO, L)} · {orario(ADESSO)}" for L in ("it", "en")}
+    fgd = {}
+    if fg:
+        u = fg[-1]
+        fgd = {L: (u["value"], TX.T[L]["fg"].get(u["value_classification"], u["value_classification"])) for L in ("it", "en")}
+    sito = C.URL_SITO.split("://", 1)[-1].rstrip("/")
+    try:
+        return immagini.genera_tutte(OUT, righe, fgd, quando, sito, C.TELEGRAM)
+    except Exception as ex:  # un'immagine non riuscita non deve fermare il sito
+        print("  immagini social non generate:", ex)
+        return []
+
+
 # ================================================================ main
 def main():
     print("Raccolta notizie…")
@@ -819,6 +1015,7 @@ def main():
     except Exception as ex:
         print("  crypto non disponibili:", ex)
         monete, fg = [], []
+    quot = leggi_quotazioni(monete)
     brief = {L: leggi_briefing(L) for L in C.LINGUE}
     slug = {L: {b["slug"] for b in brief[L]} for L in C.LINGUE}
 
@@ -847,7 +1044,12 @@ def main():
             pagine_sitemap.append(p)
         for k in ("chi", "legali", "privacy", "404"):
             scrivi(percorso(L, k), statica(L, k))
-        pagine_sitemap += [percorso(L, k) for k in ("home", "mercati", "notizie", "briefing", "chi")]
+        scrivi(percorso(L, "oggi"), pagina_quotazioni(L, quot))
+        for s in TX.OGGI:
+            scrivi(url_oggi(L, s), pagina_oggi(L, s, quot, eventi))
+            pagine_sitemap.append(url_oggi(L, s))
+        pagine_sitemap += [percorso(L, k) for k in ("home", "mercati", "oggi", "notizie", "briefing", "chi")]
+    print("  immagini social:", immagini_social(quot, fg) or "nessuna")
 
     url = C.URL_SITO.rstrip("/")
     scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

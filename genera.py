@@ -1008,6 +1008,14 @@ def immagini_social(quot, fg, sintesi=""):
             fatti += ["reel.mp4", "reel-didascalia.txt"]
     except Exception as ex:
         print("  video non generato:", ex)
+    # logo per i profili social, scaricabile dal sito
+    try:
+        import logo
+        logo.profilo(os.path.join(OUT, "logo-profilo.png"))
+        logo.orizzontale(os.path.join(OUT, "logo-orizzontale.png"))
+        fatti += ["logo-profilo.png", "logo-orizzontale.png"]
+    except Exception as ex:
+        print("  logo non generato:", ex)
     return fatti
 
 

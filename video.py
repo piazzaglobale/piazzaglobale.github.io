@@ -202,10 +202,10 @@ def didascalia(righe, notizie, sito, canale):
         testo += " · ".join(pezzi) + "\n"
     if notizie:
         testo += "\n" + "\n".join("👉 " + n for n in notizie[:2]) + "\n"
-    testo += f"\nIl briefing gratis 3 volte al giorno: link in bio"
+    testo += "\nIl briefing gratis 3 volte al giorno: link in bio"
     if canale:
-        testo += f" o su Telegram t.me/{canale}"
-    testo += (f"\n{sito}\n\n"
+        testo += f" o su Telegram https://t.me/{canale}"
+    testo += (f"\n🌐 https://{sito}\n\n"   # indirizzo completo: diventa un link cliccabile
               "#borsa #finanza #mercati #investire #economia #bitcoin #crypto #ftsemib #wallstreet #oro "
               "#trading #notizie #finanzapersonale #imparacontiktok")
     return testo

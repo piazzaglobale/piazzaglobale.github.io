@@ -7,6 +7,8 @@ NOME_SITO = "Piazza Globale"
 URL_SITO = "https://piazzaglobale.github.io"
 EMAIL_CONTATTO = "piazza.globale.buisness@gmail.com"   # indirizzo pubblico per contatti e privacy
 TITOLARE = "Piazza Globale Team"  # obbligatorio nella privacy policy
+# Canale Telegram pubblico (senza @). Lascia vuoto per nascondere i pulsanti "Seguici su Telegram".
+TELEGRAM = "piazzaglobale"
 
 # --- Lingue ---
 # La prima è la principale (sta nella radice del sito), le altre in sottocartelle (/en/).

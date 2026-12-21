@@ -490,6 +490,24 @@ def riga(n, L):
             f'<div class="m"><span>{e(n["fonte"])}</span><time datetime="{dt.isoformat()}" data-rel>{orario(dt)}</time></div></div></li>')
 
 
+# ---------------------------------------------------------------- Telegram
+ICONA_TG = ('<svg class="tg-i" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.6 18.7 19.7c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5 9-8.2c.4-.4-.1-.6-.6-.2L6.3 13.3l-4.8-1.5c-1-.3-1.1-1 .2-1.5L20.5 3c.9-.3 1.7.2 1.4 1.6z"/></svg>')
+
+
+def tg_link(classe, testo):
+    if not C.TELEGRAM:
+        return ""
+    return f'<a class="{classe}" href="https://t.me/{e(C.TELEGRAM)}" target="_blank" rel="noopener">{ICONA_TG}<span>{testo}</span></a>'
+
+
+def box_telegram(L):
+    if not C.TELEGRAM:
+        return ""
+    t = TX.T[L]
+    return (f'<section class="tgbox"><div class="tgbox-i">{ICONA_TG}</div><div class="tgbox-c"><strong>{t["tg_t"]}</strong>'
+            f'<p>{t["tg_txt"]}</p></div>{tg_link("btn tg-btn", t["tg_cta"])}</section>')
+
+
 def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
     t = TX.T[L]
     descr = descr or t["descrizione"]
@@ -534,6 +552,7 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
   <div class="wrap top-in">
     <a class="logo" href="{rel(cur, percorso(L, "home"))}"><span class="logo-m" aria-hidden="true"></span><span>{e(C.NOME_SITO)}</span></a>
     <nav class="nav">{voci}</nav>
+    {tg_link("tg-top", t["tg_btn"])}
   </div>
 </header>
 {corpo}
@@ -541,7 +560,7 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
   <div class="wrap">
     <div class="foot-grid">
       <div><a class="logo" href="{rel(cur, percorso(L, "home"))}"><span class="logo-m" aria-hidden="true"></span><span>{e(C.NOME_SITO)}</span></a><p>{e(t["descrizione"])}</p></div>
-      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a></p></div>
+      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{"<br>" + tg_link("", "Telegram") if C.TELEGRAM else ""}</p></div>
       <div><strong>{t["legali_l"]}</strong><p><a href="{rel(cur, percorso(L, "chi"))}">{t["chi_l"]}</a><br><a href="{rel(cur, percorso(L, "legali"))}">{t["legali_l"]}</a><br><a href="{rel(cur, percorso(L, "privacy"))}">{t["privacy_l"]}</a></p></div>
       <div><strong>{t["foot_fonti"]}</strong><p>{t["fonti_txt"]} · Crypto: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Fear &amp; Greed: <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a> · Charts: <a href="https://www.tradingview.com" target="_blank" rel="noopener">TradingView</a> · <a href="https://www.gdeltproject.org" target="_blank" rel="noopener">GDELT</a> · Translation: <a href="https://www.argosopentech.com" target="_blank" rel="noopener">Argos Translate</a></p></div>
     </div>
@@ -648,6 +667,7 @@ def home(L, eventi, monete, fg, brief):
     <div class="col">
       {blocco_top}
       {in30}
+      {box_telegram(L)}
       {annuncio("centro", L)}
       {riquadro(t["flusso"], '<div class="ff">' + "".join(riga_ff(n, L) for n in flusso) + '</div>', (rel(cur, percorso(L, "notizie")), t["vedi_tutto"]), t["flusso_sub"])}
       {riquadro(t["mercati_t"], panoramica(L, 430), vai_mercati, t["mercati_sub"])}
@@ -759,7 +779,7 @@ def pagina_briefing(L, b, prec, succ, slug_altre):
     titolo = t["brief_del"].format(q=b["quando"])
     corpo = f"""<main class="wrap narrow"><p class="crumb"><a href="{rel(cur, percorso(L, "home"))}">{t["home"]}</a> / <a href="index.html">{t["brief_t"]}</a></p>
 <h1 class="pt">{e(titolo)}</h1><p class="ai">{t["ai_nota"]}</p>
-{annuncio("alto", L)}<article class="doc">{markdown(b["corpo"])}</article>{annuncio("basso", L)}{nav}</main>"""
+{annuncio("alto", L)}<article class="doc">{markdown(b["corpo"])}</article>{box_telegram(L)}{annuncio("basso", L)}{nav}</main>"""
     alt = {l: TX.CARTELLA[l] + f"briefing/{b['slug']}.html" for l in C.LINGUE if b["slug"] in slug_altre.get(l, ())}
     return pagina(L, cur, titolo, corpo, f"{titolo}: {t['sottotitolo']}.", alt=alt, attiva="briefing")
 

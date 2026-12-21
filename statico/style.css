@@ -64,6 +64,24 @@ a { color: inherit; }
   .nav a { padding: 11px 10px; font-size: 14px; }
 }
 
+/* ---------- Telegram: pulsante in testata e riquadro "ricevi il briefing" ---------- */
+.tg-i { width: 18px; height: 18px; flex: 0 0 auto; }
+.tg-top { margin-left: auto; align-self: center; display: inline-flex; align-items: center; gap: 7px; background: #1c7fb5; color: #fff;
+  text-decoration: none; font-weight: 650; font-size: 13.5px; padding: 7px 13px; border-radius: 999px; white-space: nowrap; }
+.tg-top:hover { filter: brightness(1.1); }
+@media (max-width: 720px) { .tg-top { order: 2; padding: 6px 11px; font-size: 13px; } }
+@media (max-width: 380px) { .tg-top span { display: none; } .tg-top { padding: 8px; } }
+.tgbox { display: flex; align-items: center; gap: 16px; background: var(--card); border: 1px solid var(--line); border-left: 4px solid #1c7fb5;
+  border-radius: var(--r); padding: 16px 18px; margin: 18px 0; box-shadow: var(--sh); }
+.tgbox-i { width: 44px; height: 44px; border-radius: 50%; background: #1c7fb5; color: #fff; display: grid; place-items: center; flex: 0 0 auto; }
+.tgbox-i .tg-i { width: 24px; height: 24px; }
+.tgbox-c { flex: 1; min-width: 0; }
+.tgbox-c strong { font-size: 15.5px; }
+.tgbox-c p { margin: 3px 0 0; color: var(--ink-2); font-size: 14px; }
+.btn.tg-btn { display: inline-flex; align-items: center; gap: 7px; background: #1c7fb5; }
+@media (max-width: 600px) { .tgbox { flex-wrap: wrap; } .btn.tg-btn { width: 100%; justify-content: center; } }
+.foot .tg-i { width: 14px; height: 14px; vertical-align: -2px; margin-right: 4px; }
+
 .ticker { background: #fff; border-bottom: 1px solid var(--line); min-height: 46px; } /* widget TradingView in tema chiaro */
 
 /* ---------- intestazione di pagina ---------- */

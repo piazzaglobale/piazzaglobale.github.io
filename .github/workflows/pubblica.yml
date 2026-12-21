@@ -78,7 +78,8 @@ jobs:
   # Quando arriva un nuovo briefing, a sito già aggiornato, ne pubblica il riassunto sul canale Telegram.
   telegram:
     needs: pubblica
-    if: github.event_name == 'push'
+    # anche dal pulsante "Run workflow": in quel caso ripubblica l'ultimo briefing
+    if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -93,7 +94,9 @@ jobs:
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           PRIMA: ${{ github.event.before }}
         run: |
-          if git cat-file -e "$PRIMA^{commit}" 2>/dev/null; then
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            python telegram.py $(ls briefing/briefing-*.md | grep -v -- '-en\.md$' | sort | tail -n 1)
+          elif git cat-file -e "$PRIMA^{commit}" 2>/dev/null; then
             python telegram.py $(git diff --name-only --diff-filter=A "$PRIMA" "$GITHUB_SHA" -- briefing/)
           else
             echo "Nessun commit precedente da confrontare: salto."

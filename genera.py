@@ -1013,7 +1013,8 @@ def immagini_social(quot, fg, sintesi=""):
         import logo
         logo.profilo(os.path.join(OUT, "logo-profilo.png"))
         logo.orizzontale(os.path.join(OUT, "logo-orizzontale.png"))
-        fatti += ["logo-profilo.png", "logo-orizzontale.png"]
+        logo.copertina(os.path.join(OUT, "copertina-reel.png"))
+        fatti += ["logo-profilo.png", "logo-orizzontale.png", "copertina-reel.png"]
     except Exception as ex:
         print("  logo non generato:", ex)
     return fatti

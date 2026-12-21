@@ -46,6 +46,25 @@ jobs:
         with:
           path: sito
 
+  # GitHub sospende gli aggiornamenti programmati dopo 60 giorni senza modifiche al repository:
+  # una volta al giorno (verso le 03 UTC) li riattiva da solo, senza creare commit.
+  mantieni-attivo:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Tieni attivi gli aggiornamenti automatici
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(date -u +%H)" = "03" ]; then
+            gh api -X PUT "repos/${{ github.repository }}/actions/workflows/pubblica.yml/enable"
+            echo "Aggiornamenti automatici confermati attivi."
+          else
+            echo "Controllo giornaliero alle 03 UTC: niente da fare ora."
+          fi
+
   pubblica:
     needs: genera
     runs-on: ubuntu-latest

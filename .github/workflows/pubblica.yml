@@ -1,0 +1,57 @@
+# Aggiorna e pubblica il sito gratis su GitHub Pages ogni 30 minuti.
+# Non serve tenere acceso il PC: gira sui server di GitHub.
+name: Aggiorna e pubblica il sito
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"   # ogni 30 minuti (GitHub può ritardare di qualche minuto)
+  push:
+    branches: [main]          # anche a ogni modifica (es. nuovo briefing)
+  workflow_dispatch:          # pulsante "Run workflow" manuale
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  genera:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: Installa il traduttore gratuito
+        run: pip install -r requirements.txt
+      # Modelli di traduzione (~170 MB) e traduzioni già fatte: scaricati una volta e riusati
+      - uses: actions/cache@v4
+        with:
+          path: modelli
+          key: modelli-argos-1.0-v2
+      - uses: actions/cache@v4
+        with:
+          path: cache
+          key: traduzioni-${{ github.run_id }}
+          restore-keys: traduzioni-
+      - name: Genera il sito
+        run: python genera.py
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: sito
+
+  pubblica:
+    needs: genera
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

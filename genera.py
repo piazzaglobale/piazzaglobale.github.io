@@ -1,0 +1,844 @@
+"""Genera il sito pubblico statico (italiano + inglese) nella cartella sito/.
+
+Uso:  python genera.py
+Ogni esecuzione raccoglie le notizie, le analizza, traduce i titoli e riscrive tutte le pagine.
+Online lo esegue GitHub Actions ogni 30 minuti (vedi .github/workflows/pubblica.yml).
+"""
+import html
+import json
+import math
+import os
+import posixpath
+import re
+import shutil
+from datetime import datetime, timedelta, timezone
+
+import analisi
+import config_sito as C
+import raccolta
+import testi as TX
+import traduci
+
+BASE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(BASE, "sito")
+BRIEF_DIR = os.path.join(BASE, "briefing")
+ADESSO = datetime.now(timezone.utc)
+PRINCIPALE = C.LINGUE[0]
+e = html.escape
+STABLE = {"USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "USDS", "PYUSD", "USD1", "BUSD", "USDD", "RLUSD"}
+
+
+# ================================================================ utilità
+def _ultima_domenica(anno, mese):
+    d = datetime(anno, mese + 1, 1, tzinfo=timezone.utc) - timedelta(days=1)
+    return d - timedelta(days=(d.weekday() + 1) % 7)
+
+
+def ora_italia(dt):
+    """UTC -> ora italiana (CET/CEST) senza dipendenze esterne."""
+    inizio = _ultima_domenica(dt.year, 3).replace(hour=1)
+    fine = _ultima_domenica(dt.year, 10).replace(hour=1)
+    return dt + timedelta(hours=2 if inizio <= dt < fine else 1)
+
+
+def iso(s):
+    return datetime.fromisoformat(s).astimezone(timezone.utc)
+
+
+def data_lunga(dt, L):
+    l = ora_italia(dt)
+    return f"{TX.GIORNI[L][l.weekday()]} {l.day} {TX.MESI[L][l.month - 1]} {l.year}"
+
+
+def orario(dt):
+    return ora_italia(dt).strftime("%H:%M")
+
+
+def numero(v, dec, L):
+    s = f"{v:,.{dec}f}"
+    return s.replace(",", "X").replace(".", ",").replace("X", ".") if L == "it" else s
+
+
+def prezzo(v, L):
+    if v is None:
+        return "–"
+    return "$" + numero(v, 0 if v >= 1000 else 2 if v >= 1 else 4, L)
+
+
+def var_pct(v, L):
+    if v is None:
+        return "–", ""
+    cls = "up" if v >= 0.005 else "down" if v <= -0.005 else ""
+    seg = "▲" if cls == "up" else "▼" if cls == "down" else "■"
+    return f"{seg} {numero(abs(v), 2, L)}%", cls
+
+
+def capitalizzazione(v, L):
+    if not v:
+        return "–"
+    for soglia, suff in ((1e12, {"it": " mila mld", "en": "T"}), (1e9, {"it": " mld", "en": "B"}), (1e6, {"it": " mln", "en": "M"})):
+        if v >= soglia:
+            return "$" + numero(v / soglia, 2 if soglia == 1e12 else 1, L) + suff[L]
+    return "$" + numero(v, 0, L)
+
+
+def percorso(L, chiave):
+    return TX.CARTELLA[L] + TX.PAGINE[chiave][L]
+
+
+def rel(da, a):
+    """Link relativo da una pagina a un'altra (funziona anche se il sito sta in una sottocartella)."""
+    return posixpath.relpath(a, posixpath.dirname(da) or ".")
+
+
+# ================================================================ markdown -> HTML
+def _inline(s):
+    s = e(s, quote=False)
+    s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2" target="_blank" rel="noopener nofollow">\1</a>', s)
+    s = re.sub(r"\[([^\]]+)\]\(([\w./-]+\.html)\)", r'<a href="\2">\1</a>', s)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
+    s = re.sub(r"(^|[^*])\*([^*\s][^*]*)\*", r"\1<em>\2</em>", s)
+    return re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
+
+
+def markdown(md):
+    righe, out, lista, i = md.replace("\r", "").split("\n"), [], None, 0
+
+    def chiudi():
+        nonlocal lista
+        if lista:
+            out.append(f"</{lista}>")
+            lista = None
+
+    while i < len(righe):
+        r = righe[i]
+        if r.lstrip().startswith("|"):
+            chiudi()
+            tab = []
+            while i < len(righe) and righe[i].lstrip().startswith("|"):
+                tab.append(righe[i])
+                i += 1
+            celle = lambda x: [c.strip() for c in x.strip().strip("|").split("|")]
+            corpo = [x for x in tab if not re.match(r"^\s*\|?\s*:?-{2,}", x)]
+            out.append('<div class="tab"><table><thead><tr>' + "".join(f"<th>{_inline(c)}</th>" for c in celle(corpo[0]))
+                       + "</tr></thead><tbody>" + "".join("<tr>" + "".join(f"<td>{_inline(c)}</td>" for c in celle(x)) + "</tr>" for x in corpo[1:])
+                       + "</tbody></table></div>")
+            continue
+        m = re.match(r"^(#{1,4})\s+(.*)", r)
+        if m:
+            chiudi()
+            n = min(len(m.group(1)) + 1, 4)
+            out.append(f"<h{n}>{_inline(m.group(2))}</h{n}>")
+        elif re.match(r"^\s*[-*]\s+", r):
+            if lista != "ul":
+                chiudi(); out.append("<ul>"); lista = "ul"
+            out.append(f"<li>{_inline(re.sub(r'^\s*[-*]\s+', '', r))}</li>")
+        elif re.match(r"^\s*\d+[.)]\s+", r):
+            if lista != "ol":
+                chiudi(); out.append("<ol>"); lista = "ol"
+            out.append(f"<li>{_inline(re.sub(r'^\s*\d+[.)]\s+', '', r))}</li>")
+        elif r.startswith(">"):
+            chiudi(); out.append(f"<blockquote>{_inline(r[1:].strip())}</blockquote>")
+        elif r.strip() and not re.match(r"^\s*(---|\*\*\*)\s*$", r):
+            chiudi(); out.append(f"<p>{_inline(r)}</p>")
+        else:
+            chiudi()
+        i += 1
+    chiudi()
+    return "\n".join(out)
+
+
+# ================================================================ dati
+def leggi_briefing(L):
+    """briefing-AAAA-MM-GG-HHMM.md = italiano · briefing-AAAA-MM-GG-HHMM-en.md = inglese."""
+    if not os.path.isdir(BRIEF_DIR):
+        return []
+    suff = "" if L == "it" else f"-{L}"
+    out = []
+    for nome in sorted(os.listdir(BRIEF_DIR), reverse=True):
+        m = re.match(rf"briefing-(\d{{4}})-(\d{{2}})-(\d{{2}})-(\d{{2}})(\d{{2}}){re.escape(suff)}\.md$", nome)
+        if not m:
+            continue
+        with open(os.path.join(BRIEF_DIR, nome), encoding="utf-8") as f:
+            testo = f.read()
+        y, mo, d, h, mi = map(int, m.groups())
+        quando = f"{d} {TX.MESI[L][mo - 1]} {y}, {h:02d}:{mi:02d}"
+        mm = re.search(r"(?:\*\*|#{1,3}\s*)[^\n]*30 (?:secondi|seconds)[^\n]*\n(.*?)(?=\n#{1,3}\s|\Z)", testo, re.S | re.I)
+        corpo = re.sub(r"^#\s.*\n", "", testo, count=1)
+        out.append({"slug": f"briefing-{y}-{mo:02d}-{d:02d}-{h:02d}{mi:02d}", "quando": quando,
+                    "corpo": corpo, "sintesi": mm.group(1).strip() if mm else ""})
+    return out
+
+
+def leggi_crypto():
+    url = ("https://api.coingecko.com/api/v3/coins/markets?vs_currency=usd&order=market_cap_desc&per_page=50&page=1"
+           "&sparkline=true&price_change_percentage=24h,7d")
+    monete = raccolta.scarica_json(url)
+    try:
+        fg = raccolta.scarica_json("https://api.alternative.me/fng/?limit=30")["data"]
+    except Exception:
+        fg = []
+    return monete, list(reversed(fg))
+
+
+def lingua_fonte(n):
+    return "it" if n["fonte"] in C.FONTI_ITALIANE else "en"
+
+
+def prepara_titoli(eventi):
+    """Aggiunge a ogni evento il titolo in ogni lingua (tradotto se serve)."""
+    for n in eventi:
+        n["t"] = {L: n["titolo"] for L in C.LINGUE}
+        n["trad"] = {L: False for L in C.LINGUE}
+    if not C.TRADUCI_TITOLI:
+        return
+    if not traduci.DISPONIBILE:
+        print("  traduzione non disponibile (pip install ctranslate2 sentencepiece): titoli in lingua originale")
+        return
+    for da in {lingua_fonte(n) for n in eventi}:
+        for a in C.LINGUE:
+            if a == da:
+                continue
+            gruppo = [n for n in eventi if lingua_fonte(n) == da]
+            tradotti = traduci.traduci([n["titolo"] for n in gruppo], da, a)
+            for n, t in zip(gruppo, tradotti):
+                if t and t != n["titolo"]:
+                    n["t"][a], n["trad"][a] = t, True
+    traduci.salva_cache()
+
+
+# ================================================================ grafici (SVG fatti a mano, nessuna libreria)
+def gauge(valore, etichetta):
+    cx, cy, r = 110, 104, 84
+    pt = lambda v, rr=r: (cx + rr * math.cos(math.pi * (1 - v / 100)), cy - rr * math.sin(math.pi * (1 - v / 100)))
+    zone = [(0, 25, "#dc3c3d"), (25, 45, "#f18a59"), (45, 55, "#a7a7a7"), (55, 75, "#6fc36f"), (75, 100, "#0aac23")]
+    archi = ""
+    for a, b, col in zone:
+        (x1, y1), (x2, y2) = pt(a + (0.8 if a else 0)), pt(b - (0.8 if b < 100 else 0))
+        archi += f'<path d="M{x1:.1f},{y1:.1f} A{r},{r} 0 0 1 {x2:.1f},{y2:.1f}" stroke="{col}" stroke-width="18" fill="none"/>'
+    nx, ny = pt(valore, r - 26)
+    return (f'<svg class="gauge" viewBox="0 0 220 130" role="img" aria-label="{valore}/100 {e(etichetta)}">{archi}'
+            f'<line x1="{cx}" y1="{cy}" x2="{nx:.1f}" y2="{ny:.1f}" class="ndl"/><circle cx="{cx}" cy="{cy}" r="6" class="ndl-c"/>'
+            f'<text x="{cx}" y="{cy - 22}" text-anchor="middle" class="g-v">{valore}</text></svg>')
+
+
+def linea_fg(storia, L):
+    if len(storia) < 2:
+        return ""
+    W, H, P, S = 320, 110, 22, 6
+    x = lambda i: P + i * (W - P - S) / (len(storia) - 1)
+    y = lambda v: 8 + (100 - v) / 100 * (H - 26)
+    griglia = "".join(f'<line x1="{P}" x2="{W - S}" y1="{y(v):.1f}" y2="{y(v):.1f}" class="gl"/>'
+                      f'<text x="{P - 5}" y="{y(v) + 3.5:.1f}" text-anchor="end">{v}</text>' for v in (0, 25, 50, 75, 100))
+    pts = " ".join(f"{x(i):.1f},{y(int(d['value'])):.1f}" for i, d in enumerate(storia))
+    punti = ""
+    for i, d in enumerate(storia):
+        g = datetime.fromtimestamp(int(d["timestamp"]), timezone.utc)
+        punti += f'<circle cx="{x(i):.1f}" cy="{y(int(d["value"])):.1f}" r="7" class="hit"><title>{g.day} {TX.MESI[L][g.month - 1][:3]}: {d["value"]}</title></circle>'
+    ux, uy = x(len(storia) - 1), y(int(storia[-1]["value"]))
+    return (f'<svg class="fg30" viewBox="0 0 {W} {H}" role="img">{griglia}<polyline points="{pts}" class="ln"/>'
+            f'<circle cx="{ux:.1f}" cy="{uy:.1f}" r="4" class="dot-l"/>{punti}</svg>')
+
+
+def spark(serie, su):
+    if not serie or len(serie) < 2:
+        return ""
+    passo = max(1, len(serie) // 56)
+    s = serie[::passo] + ([serie[-1]] if (len(serie) - 1) % passo else [])
+    lo, hi = min(s), max(s)
+    span = (hi - lo) or 1
+    W, H = 110, 32
+    pts = " ".join(f"{i * W / (len(s) - 1):.1f},{H - 2 - (v - lo) / span * (H - 4):.1f}" for i, v in enumerate(s))
+    return f'<svg class="spk {"up" if su else "down"}" viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true"><polyline points="{pts}"/></svg>'
+
+
+def movers(monete, L):
+    def ancorata(c):  # stablecoin e titoli tokenizzati: prezzo fermo, non interessano qui
+        v7 = c.get("price_change_percentage_7d_in_currency") or 0
+        return (c.get("symbol") or "").upper() in STABLE or (abs(v7) < 1.5 and abs(c.get("price_change_percentage_24h") or 0) < 0.5)
+    m = [c for c in monete if not ancorata(c) and c.get("price_change_percentage_24h") is not None]
+    m.sort(key=lambda c: c["price_change_percentage_24h"], reverse=True)
+    scelti = m[:5] + m[-5:] if len(m) >= 10 else m
+    if not scelti:
+        return ""
+    W, R, LAB = 340, 27, 54
+    massimo = max(abs(c["price_change_percentage_24h"]) for c in scelti) or 1
+    centro = LAB + (W - LAB) / 2
+    meta = (W - LAB) / 2 - 46
+    righe = ""
+    for i, c in enumerate(scelti):
+        v = c["price_change_percentage_24h"]
+        yy = 6 + i * R + (8 if i >= 5 else 0)
+        w = max(2, abs(v) / massimo * meta)
+        x0 = centro if v >= 0 else centro - w
+        tx = centro + w + 6 if v >= 0 else centro - w - 6
+        testo, _ = var_pct(v, L)
+        righe += (f'<g><title>{e(c["name"])}: {testo}</title><text x="0" y="{yy + 14}" class="sym">{e(c["symbol"].upper()[:6])}</text>'
+                  f'<rect x="{x0:.1f}" y="{yy + 2}" width="{w:.1f}" height="16" rx="4" class="{"bu" if v >= 0 else "bd"}"/>'
+                  f'<text x="{tx:.1f}" y="{yy + 14}" text-anchor="{"start" if v >= 0 else "end"}" class="val">{testo}</text></g>')
+    h = 6 + len(scelti) * R + 16
+    return (f'<svg class="movers" viewBox="0 0 {W} {h}" role="img">'
+            f'<line x1="{centro}" x2="{centro}" y1="0" y2="{h - 4}" class="ax"/>{righe}</svg>')
+
+
+# ================================================================ widget TradingView (gratuiti per siti pubblici)
+def tv(widget, cfg, altezza, L):
+    cfg = {**cfg, "locale": TX.T[L]["locale"], "colorTheme": "light", "width": "100%", "height": "100%"}
+    return (f'<div class="tv" style="height:{altezza}px"><div class="tradingview-widget-container" style="height:100%">'
+            f'<div class="tradingview-widget-container__widget" style="height:100%"></div>'
+            f'<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-{widget}.js" async>'
+            f'{json.dumps(cfg)}</script></div></div>')
+
+
+def ticker(L):
+    s = [("FOREXCOM:SPXUSD", "S&P 500"), ("FOREXCOM:NSXUSD", "Nasdaq 100"), ("INDEX:DEU40", "DAX"), ("FX:EURUSD", "EUR/USD"),
+         ("TVC:GOLD", "Gold" if L == "en" else "Oro"), ("TVC:UKOIL", "Brent"), ("TVC:US10Y", "US 10Y"),
+         ("BITSTAMP:BTCUSD", "Bitcoin"), ("BITSTAMP:ETHUSD", "Ethereum")]
+    cfg = {"symbols": [{"proName": p, "title": t} for p, t in s], "showSymbolLogo": True, "isTransparent": True,
+           "displayMode": "adaptive", "colorTheme": "light", "locale": TX.T[L]["locale"]}
+    return (f'<div class="ticker"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>'
+            f'<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>'
+            f'{json.dumps(cfg)}</script></div></div>')
+
+
+def grafico_apertura(L):
+    """Grafico grande della home: un indice per scheda, intervalli da 1 giorno a tutto lo storico (widget TradingView)."""
+    oro = "Oro" if L == "it" else "Gold"
+    simboli = [("S&P 500", "FOREXCOM:SPXUSD"), ("Nasdaq 100", "FOREXCOM:NSXUSD"), ("DAX", "INDEX:DEU40"),
+               ("FTSE MIB", "INDEX:FTSEMIB"), ("Bitcoin", "BITSTAMP:BTCUSD"), (oro, "TVC:GOLD"), ("EUR/USD", "FX:EURUSD")]
+    cfg = {"symbols": [[n, f"{s}|1M"] for n, s in simboli], "chartOnly": False, "isTransparent": True, "autosize": True,
+           "showVolume": False, "hideDateRanges": False, "scalePosition": "right", "scaleMode": "Normal",
+           "fontSize": "10", "valuesTracking": "1", "changeMode": "price-and-percent", "chartType": "area", "lineWidth": 2,
+           "lineType": 0, "lineColor": "rgba(26,95,208,1)", "topColor": "rgba(26,95,208,0.28)", "bottomColor": "rgba(26,95,208,0.02)",
+           "dateRanges": ["1d|1", "1m|30", "3m|60", "12m|1D", "60m|1W", "all|1M"]}
+    return tv("symbol-overview", cfg, 470, L)
+
+
+def panoramica(L, altezza):
+    nomi = {"it": ("Indici", "Materie prime", "Valute", "Obbligazioni"), "en": ("Indices", "Commodities", "Forex", "Bonds")}[L]
+    tabs = [
+        (nomi[0], [("FOREXCOM:SPXUSD", "S&P 500"), ("FOREXCOM:NSXUSD", "Nasdaq 100"), ("FOREXCOM:DJI", "Dow 30"),
+                   ("INDEX:DEU40", "DAX"), ("FOREXCOM:UKXGBP", "FTSE 100"), ("INDEX:NKY", "Nikkei 225")]),
+        (nomi[1], [("TVC:GOLD", "Gold"), ("TVC:SILVER", "Silver"), ("TVC:UKOIL", "Brent"), ("TVC:USOIL", "WTI"), ("NYMEX:NG1!", "Natural gas")]),
+        (nomi[2], [("FX:EURUSD", "EUR/USD"), ("FX:GBPUSD", "GBP/USD"), ("FX:USDJPY", "USD/JPY"), ("FX:USDCHF", "USD/CHF"), ("TVC:DXY", "Dollar index")]),
+        (nomi[3], [("TVC:US10Y", "US 10Y"), ("TVC:DE10Y", "Germany 10Y"), ("TVC:IT10Y", "Italy 10Y"), ("TVC:GB10Y", "UK 10Y"), ("TVC:JP10Y", "Japan 10Y")]),
+    ]
+    cfg = {"dateRange": "1D", "showChart": True, "isTransparent": True, "showSymbolLogo": True, "showFloatingTooltip": True,
+           "plotLineColorGrowing": "rgba(10,172,35,1)", "plotLineColorFalling": "rgba(220,60,61,1)",
+           "belowLineFillColorGrowing": "rgba(10,172,35,0.12)", "belowLineFillColorFalling": "rgba(220,60,61,0.12)",
+           "tabs": [{"title": t, "symbols": [{"s": s, "d": d} for s, d in sy]} for t, sy in tabs]}
+    return tv("market-overview", cfg, altezza, L)
+
+
+# ================================================================ pezzi di pagina
+def annuncio(posto, L):
+    if not C.ADSENSE_CLIENT:
+        if not getattr(C, "ANTEPRIMA_ANNUNCI", True):
+            return ""
+        return f'<div class="ad ad-{posto}" aria-hidden="true"><span>{TX.T[L]["ad"]}</span></div>'
+    slot = C.ADSENSE_SLOT.get(posto, "")
+    if not slot:
+        return ""
+    return (f'<div class="ad ad-{posto} ad-live"><span class="ad-lbl">{TX.T[L]["ad_lbl"]}</span>'
+            f'<ins class="adsbygoogle" style="display:block" data-ad-client="{e(C.ADSENSE_CLIENT)}" '
+            f'data-ad-slot="{e(slot)}" data-ad-format="auto" data-full-width-responsive="true"></ins>'
+            f'<script>(adsbygoogle=window.adsbygoogle||[]).push({{}});</script></div>')
+
+
+def miniatura(n, classe="thumb"):
+    cat = next((c for c in n["categorie"] if c != "Altro"), "Altro")
+    icona, colore = TX.ICONE.get(cat, ("📰", "grigio"))
+    img = ""
+    if C.MOSTRA_IMMAGINI and (n.get("immagine") or "").startswith("https://"):
+        img = (f'<img src="{e(n["immagine"])}" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" '
+               f'onerror="this.remove()">')
+    return f'<div class="{classe} c-{colore}" data-i="{icona}">{img}</div>'
+
+
+def badge(cat, L):
+    nome = TX.CATEGORIE[L].get(cat, cat)
+    return f'<span class="b b-{TX.ICONE.get(cat, ("", "grigio"))[1]}">{e(nome)}</span>'
+
+
+def titolo_link(n, L):
+    tr = f' <span class="tr" title="{e(TX.T[L]["trad"])}: {e(n["titolo"])}">🌐</span>' if n["trad"][L] else ""
+    lang = "" if n["trad"][L] or lingua_fonte(n) == L else f' lang="{lingua_fonte(n)}"'
+    return f'<a href="{e(n["link"])}" target="_blank" rel="noopener nofollow"{lang}>{e(n["t"][L])}</a>{tr}'
+
+
+IMP_ALTO, IMP_MEDIO = 6, 3  # soglie di punteggio per l'impatto stimato (stile Forex Factory)
+
+# Borse principali: nome it, nome en, fuso orario, apertura e chiusura locali (il browser calcola ora legale e stato)
+BORSE = [("Sydney", "Sydney", "Australia/Sydney", "10:00", "16:00"),
+         ("Tokyo", "Tokyo", "Asia/Tokyo", "09:00", "15:30"),
+         ("Hong Kong", "Hong Kong", "Asia/Hong_Kong", "09:30", "16:00"),
+         ("Francoforte", "Frankfurt", "Europe/Berlin", "09:00", "17:30"),
+         ("Milano", "Milan", "Europe/Rome", "09:00", "17:30"),
+         ("Londra", "London", "Europe/London", "08:00", "16:30"),
+         ("New York", "New York", "America/New_York", "09:30", "16:00")]
+
+
+def cat_principale(n):
+    return next((c for c in n["categorie"] if c != "Altro"), "Altro")
+
+
+def slug_cat(cat):
+    return TX.CATEGORIE["en"].get(cat, "Other").lower()
+
+
+def impatto(n):
+    if n["punteggio"] >= IMP_ALTO or n["n_fonti"] >= 4:
+        return "h"
+    if n["punteggio"] >= IMP_MEDIO or n["n_fonti"] >= 2:
+        return "m"
+    return "l"
+
+
+def ico_imp(L, k):
+    nome = TX.T[L]["imp"][k]
+    return f'<span class="imp imp-{k}" role="img" aria-label="{nome}" title="{nome}"><i></i><i></i><i></i></span>'
+
+
+def etichette(n, L):
+    cat = cat_principale(n)
+    return f'<div class="cats">{ico_imp(L, impatto(n))}{badge(cat, L) if cat != "Altro" else ""}</div>'
+
+
+def caldo(n, L):
+    if n["n_fonti"] < 2:
+        return ""
+    return f'<span class="hot" title="{e(TX.T[L]["riportata"].format(n=n["n_fonti"]))}">🔥 {TX.T[L]["n_testate"].format(n=n["n_fonti"])}</span>'
+
+
+def meta(n, L):
+    dt = iso(n["ultimo"])
+    return (f'<div class="m"><span class="src">{e(n["fonte"])}</span>'
+            f'<time datetime="{dt.isoformat()}" data-rel>{orario(dt)}</time>{caldo(n, L)}</div>')
+
+
+def apertura(n, L):
+    """Notizia di apertura: immagine grande con titolo sovrapposto (stile Yahoo Finanza)."""
+    return (f'<article class="lead">{miniatura(n, "thumb xl")}<div class="lead-b">{etichette(n, L)}'
+            f'<h2>{titolo_link(n, L)}</h2>{meta(n, L)}</div></article>')
+
+
+def secondaria(n, L):
+    return f'<article class="sec"><div class="sec-b">{etichette(n, L)}<h3>{titolo_link(n, L)}</h3>{meta(n, L)}</div>{miniatura(n, "thumb sm2")}</article>'
+
+
+def carta(n, L):
+    return f'<article class="crd">{miniatura(n, "thumb md")}<div class="crd-b">{etichette(n, L)}<h3>{titolo_link(n, L)}</h3>{meta(n, L)}</div></article>'
+
+
+def riga_ff(n, L):
+    """Riga del flusso notizie in stile Forex Factory: ora, impatto, immagine, titolo."""
+    dt = iso(n["ultimo"])
+    cat = cat_principale(n)
+    return (f'<div class="ff-row" data-imp="{impatto(n)}" data-cat="{" ".join(slug_cat(c) for c in n["categorie"])}">'
+            f'<time class="ff-t" datetime="{dt.isoformat()}">{orario(dt)}</time>{ico_imp(L, impatto(n))}{miniatura(n, "thumb xs")}'
+            f'<div class="ff-b"><div class="ff-h">{titolo_link(n, L)}</div><div class="m">{badge(cat, L) if cat != "Altro" else ""}'
+            f'<span class="src">{e(n["fonte"])}</span>{caldo(n, L)}</div></div></div>')
+
+
+def riquadro(titolo, corpo, link=None, sub="", cls=""):
+    a = f'<a class="box-l" href="{link[0]}">{link[1]}</a>' if link else ""
+    s = f'<p class="sub">{sub}</p>' if sub else ""
+    return f'<section class="box {cls}"><div class="box-h"><h2>{titolo}</h2>{a}</div>{s}{corpo}</section>'
+
+
+def sessioni(L):
+    """Orari delle borse (come la barra 'Market hours' di Forex Factory): lo stato lo calcola il browser."""
+    righe = "".join(f'<div class="sx" data-tz="{tz}" data-o="{o}" data-c="{c}"><span class="sx-n">{a if L == "it" else b}</span>'
+                    f'<span class="sx-bar"><i></i><i></i></span><span class="sx-s">{o}–{c}</span></div>' for a, b, tz, o, c in BORSE)
+    scala = "".join(f"<b>{h:02d}</b>" for h in (0, 6, 12, 18, 24))
+    return f'<div class="sxs">{righe}<div class="sx-ax"><span></span><span class="sx-scale">{scala}</span><span></span></div></div>'
+
+
+def pillole_borse(L):
+    scelte = [x for x in BORSE if x[0] in ("Tokyo", "Londra", "Milano", "New York")]
+    return "".join(f'<span class="pill" data-tz="{tz}" data-o="{o}" data-c="{c}">{a if L == "it" else b}</span>' for a, b, tz, o, c in scelte)
+
+
+def temi(eventi, L):
+    """Quante notizie per tema: barre orizzontali, una sola serie."""
+    conta = {}
+    for n in eventi:
+        c = cat_principale(n)
+        if c != "Altro":
+            conta[c] = conta.get(c, 0) + 1
+    top = sorted(conta.items(), key=lambda x: -x[1])[:8]
+    if not top:
+        return ""
+    mx = top[0][1]
+    return '<div class="tms">' + "".join(
+        f'<div class="tm" title="{e(TX.CATEGORIE[L][c])}: {v}"><span class="tm-n">{TX.ICONE[c][0]} {e(TX.CATEGORIE[L][c])}</span>'
+        f'<span class="tm-b"><i style="width:{max(3, v / mx * 100):.0f}%"></i></span><span class="tm-v">{v}</span></div>' for c, v in top) + "</div>"
+
+
+def piu_riprese(eventi, L):
+    lista = sorted((n for n in eventi if n["n_fonti"] > 1 and n["punteggio"] > 0 and n["categorie"] != ["Altro"]), key=lambda n: (n["n_fonti"], rilevanza(n)), reverse=True)[:5]
+    if not lista:
+        return ""
+    return '<ol class="trend">' + "".join(
+        f'<li><span class="pos">{i}</span><div><div class="lt">{titolo_link(n, L)}</div>{meta(n, L)}</div></li>'
+        for i, n in enumerate(lista, 1)) + "</ol>"
+
+
+def riga(n, L):
+    dt = iso(n["ultimo"])
+    return (f'<li>{miniatura(n, "thumb sm")}<div><div class="lt">{titolo_link(n, L)}</div>'
+            f'<div class="m"><span>{e(n["fonte"])}</span><time datetime="{dt.isoformat()}" data-rel>{orario(dt)}</time></div></div></li>')
+
+
+def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
+    t = TX.T[L]
+    descr = descr or t["descrizione"]
+    titolo_completo = f"{titolo} · {C.NOME_SITO}" if titolo else f"{C.NOME_SITO} · {t['sottotitolo']}"
+    alt = alt or {L: cur}
+    url = C.URL_SITO.rstrip("/") + "/"
+    hreflang = "".join(f'<link rel="alternate" hreflang="{l}" href="{e(url + p)}">' for l, p in alt.items())
+    if PRINCIPALE in alt:
+        hreflang += f'<link rel="alternate" hreflang="x-default" href="{e(url + alt[PRINCIPALE])}">'
+    ads = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(C.ADSENSE_CLIENT)}" '
+           f'crossorigin="anonymous"></script>') if C.ADSENSE_CLIENT else ""
+    voci = "".join(f'<a href="{rel(cur, percorso(L, k))}"{" class=on aria-current=page" if k == attiva else ""}>{t["nav"][k]}</a>'
+                   for k in ("home", "mercati", "notizie", "briefing", "chi"))
+    lingue = "".join(
+        f'<a href="{rel(cur, alt.get(l, percorso(l, "home")))}" hreflang="{l}" lang="{l}"{" class=on" if l == L else ""} title="{TX.T[l]["lang_nome"]}">{l.upper()}</a>'
+        for l in C.LINGUE)
+    return f"""<!DOCTYPE html>
+<html lang="{L}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{e(titolo_completo)}</title>
+<meta name="description" content="{e(descr)}">
+<link rel="canonical" href="{e(url + cur)}">{hreflang}
+<meta property="og:title" content="{e(titolo_completo)}">
+<meta property="og:description" content="{e(descr)}">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="{"it_IT" if L == "it" else "en_GB"}">
+<meta name="theme-color" content="#0b1d39">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a5fd0'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2.4'/%3E%3Cellipse cx='16' cy='16' rx='4' ry='9' fill='none' stroke='white' stroke-width='2.2'/%3E%3Cpath d='M7 16 H25' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="{rel(cur, "style.css")}">
+<script src="{rel(cur, "piazza.js")}" defer></script>
+{ads}
+</head>
+<body>
+<div class="util"><div class="wrap util-in">
+  <span class="clk" id="clk">{data_lunga(ADESSO, L)} · {orario(ADESSO)}</span>
+  <div class="pills" aria-label="{t["sessioni"]}">{pillole_borse(L)}</div>
+  <div class="lang">{lingue}</div>
+</div></div>
+<header class="top">
+  <div class="wrap top-in">
+    <a class="logo" href="{rel(cur, percorso(L, "home"))}"><span class="logo-m" aria-hidden="true"></span><span>{e(C.NOME_SITO)}</span></a>
+    <nav class="nav">{voci}</nav>
+  </div>
+</header>
+{corpo}
+<footer class="foot">
+  <div class="wrap">
+    <div class="foot-grid">
+      <div><a class="logo" href="{rel(cur, percorso(L, "home"))}"><span class="logo-m" aria-hidden="true"></span><span>{e(C.NOME_SITO)}</span></a><p>{e(t["descrizione"])}</p></div>
+      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a></p></div>
+      <div><strong>{t["legali_l"]}</strong><p><a href="{rel(cur, percorso(L, "chi"))}">{t["chi_l"]}</a><br><a href="{rel(cur, percorso(L, "legali"))}">{t["legali_l"]}</a><br><a href="{rel(cur, percorso(L, "privacy"))}">{t["privacy_l"]}</a></p></div>
+      <div><strong>{t["foot_fonti"]}</strong><p>{t["fonti_txt"]} · Crypto: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Fear &amp; Greed: <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a> · Charts: <a href="https://www.tradingview.com" target="_blank" rel="noopener">TradingView</a> · <a href="https://www.gdeltproject.org" target="_blank" rel="noopener">GDELT</a> · Translation: <a href="https://www.argosopentech.com" target="_blank" rel="noopener">Argos Translate</a></p></div>
+    </div>
+    <p class="disc">{t["disc"]}</p>
+  </div>
+</footer>
+</body>
+</html>
+"""
+
+
+# ================================================================ blocchi
+def box_crypto(monete, fg, L, cur, completo=False):
+    t = TX.T[L]
+    if not monete:
+        return ""
+    righe = ""
+    for c in monete[:20 if completo else 6]:
+        v24, cls = var_pct(c.get("price_change_percentage_24h_in_currency"), L)
+        logo = f'<img src="{e(c["image"])}" alt="" width="20" height="20" loading="lazy" referrerpolicy="no-referrer">' if (c.get("image") or "").startswith("https://") else ""
+        serie = (c.get("sparkline_in_7d") or {}).get("price") or []
+        v7 = c.get("price_change_percentage_7d_in_currency")
+        if completo:
+            t7, c7 = var_pct(v7, L)
+            righe += (f'<tr><td class="mu">{c.get("market_cap_rank") or ""}</td><td><span class="coin">{logo}<strong>{e(c["name"])}</strong> <span class="mu">{e(c["symbol"].upper())}</span></span></td>'
+                      f'<td class="r">{prezzo(c["current_price"], L)}</td><td class="r {cls}">{v24}</td><td class="r hide-s {c7}">{t7}</td>'
+                      f'<td class="r hide-s">{capitalizzazione(c.get("market_cap"), L)}</td><td class="hide-s">{spark(serie, (v7 or 0) >= 0)}</td></tr>')
+        else:
+            righe += (f'<tr><td><span class="coin">{logo}<strong>{e(c["symbol"].upper())}</strong></span></td>'
+                      f'<td>{spark(serie, (v7 or 0) >= 0)}</td><td class="r">{prezzo(c["current_price"], L)}</td><td class="r {cls}">{v24}</td></tr>')
+    if completo:
+        k = t["col"]
+        return (f'<section class="card"><h2 class="h">{t["tab_crypto"]}</h2><div class="tab"><table class="cr full"><thead><tr><th>#</th><th>{k["nome"]}</th>'
+                f'<th class="r">{k["prezzo"]}</th><th class="r">{k["h24"]}</th><th class="r hide-s">{k["d7"]}</th><th class="r hide-s">{k["cap"]}</th><th class="hide-s">{k["graf"]}</th></tr></thead>'
+                f'<tbody>{righe}</tbody></table></div><p class="note">{t["crypto_note"]}</p></section>')
+    g = ""
+    if fg:
+        ult = fg[-1]
+        etichetta = t["fg"].get(ult["value_classification"], ult["value_classification"])
+        a, b = t["fg_ass"]
+        g = (f'<div class="fgbox"><div class="fg-h">{t["fg_t"]}</div>{gauge(int(ult["value"]), etichetta)}'
+             f'<div class="fg-l"><span>{a}</span><strong>{e(etichetta)}</strong><span>{b}</span></div></div>')
+    return (f'<section class="card"><h2 class="h">{t["crypto_t"]}</h2>{g}<table class="cr">{righe}</table>'
+            f'<a href="{rel(cur, percorso(L, "mercati"))}" class="more">{t["vai_mercati"]}</a><p class="note">{t["crypto_note"]}</p></section>')
+
+
+def rilevanza(n):
+    ore = (ADESSO - iso(n["ultimo"])).total_seconds() / 3600
+    fuori_tema = 3 if n["categorie"] == ["Altro"] else 0  # il sito parla di mercati e mondo, non di spettacolo/sport
+    return n["punteggio"] + 1.5 * min(n["n_fonti"] - 1, 5) - ore / 3 - fuori_tema
+
+
+# ================================================================ pagine
+def con_immagine(n):
+    return C.MOSTRA_IMMAGINI and (n.get("immagine") or "").startswith("https://")
+
+
+def numero_fonti(eventi):
+    return len({n["fonte"] for n in eventi} | {a["fonte"] for n in eventi for a in n.get("altre", [])})
+
+
+def intestazione(titolo, sotto, destra=""):
+    return f'<div class="phead"><div><h1>{titolo}</h1><p class="sub">{sotto}</p></div>{destra}</div>'
+
+
+def home(L, eventi, monete, fg, brief):
+    t = TX.T[L]
+    cur = percorso(L, "home")
+    agg = t["aggiornato"].format(data=data_lunga(ADESSO, L), ora=orario(ADESSO))
+    top = sorted(eventi, key=rilevanza, reverse=True)[:C.NOTIZIE_IN_EVIDENZA]
+    usati = {n["link"] for n in top}
+    flusso = [n for n in sorted(eventi, key=lambda n: n["ultimo"], reverse=True) if n["link"] not in usati][:14]
+    usati |= {n["link"] for n in flusso}
+
+    blocco_top = ""
+    if top:
+        blocco_top = (f'<section class="top-grid">{riquadro(t["grafico"], grafico_apertura(L), (rel(cur, percorso(L, "mercati")), t["vedi_tutto"]), cls="chart")}'
+                      f'<div class="sec-list">{"".join(secondaria(n, L) for n in top[:5])}</div></section>')
+        if len(top) > 5:
+            blocco_top += f'<section><h2 class="lbl">{t["altre_top"]}</h2><div class="crd-row">{"".join(carta(n, L) for n in top[5:8])}</div></section>'
+    primo = brief[0] if brief else None
+    in30 = ""
+    if primo and primo["sintesi"]:
+        in30 = (f'<section class="b30"><div class="b30-k"><span class="dot"></span>{t["in30"]}<small>{t["brief_del"].format(q=e(primo["quando"]))}</small></div>'
+                f'<div class="b30-c">{markdown(primo["sintesi"])}</div>'
+                f'<a class="btn" href="{rel(cur, TX.CARTELLA[L] + "briefing/" + primo["slug"] + ".html")}">{t["leggi_brief"]}</a></section>')
+
+    sezioni = []
+    for nomi, cats in TX.SEZIONI:
+        titolo, sotto = nomi[L]
+        lista = sorted((n for n in eventi if n["link"] not in usati and any(c in cats for c in n["categorie"])), key=rilevanza, reverse=True)
+        lista = lista[:C.NOTIZIE_PER_SEZIONE]
+        usati |= {n["link"] for n in lista}
+        sezioni.append(riquadro(e(titolo), f'<ul class="lst">{"".join(riga(n, L) for n in lista) or "<li class=mu>" + t["nessuna"] + "</li>"}</ul>', sub=e(sotto), cls="sez"))
+    ultimi = "".join(f'<li><a href="{rel(cur, TX.CARTELLA[L] + "briefing/" + b["slug"] + ".html")}">{t["brief_del"].format(q=e(b["quando"]))}</a></li>'
+                     for b in brief[:C.BRIEFING_IN_HOME])
+    destra = f'<p class="agg"><span class="dot"></span>{agg}<span class="agg-n">{t["fonti_n"].format(n=len(eventi), f=numero_fonti(eventi))}</span></p>'
+    vai_mercati = (rel(cur, percorso(L, "mercati")), t["vedi_tutto"])
+    corpo = f"""
+{ticker(L)}
+<main class="wrap">
+  {intestazione(t["hero"], e(t["sottotitolo"]) + ".", destra)}
+  <div class="layout">
+    <div class="col">
+      {blocco_top}
+      {in30}
+      {annuncio("centro", L)}
+      {riquadro(t["flusso"], '<div class="ff">' + "".join(riga_ff(n, L) for n in flusso) + '</div>', (rel(cur, percorso(L, "notizie")), t["vedi_tutto"]), t["flusso_sub"])}
+      {riquadro(t["mercati_t"], panoramica(L, 430), vai_mercati, t["mercati_sub"])}
+      <div class="sez-grid">{"".join(sezioni)}</div>
+    </div>
+    <aside class="side">
+      {riquadro(t["sessioni"], sessioni(L), vai_mercati, t["sessioni_sub"])}
+      {box_crypto(monete, fg, L, cur)}
+      {riquadro(t["riprese"], piu_riprese(eventi, L), sub=t["riprese_sub"])}
+      {annuncio("laterale", L)}
+      {riquadro(t["temi"], temi(eventi, L), sub=t["temi_sub"])}
+      {riquadro(t["ultimi_brief"], '<ul class="lst brief">' + (ultimi or "<li class=mu>" + t["nessun_brief"] + "</li>") + "</ul>", (rel(cur, percorso(L, "briefing")), t["vedi_tutto"]))}
+    </aside>
+  </div>
+  {annuncio("basso", L)}
+</main>"""
+    return pagina(L, cur, "", corpo, alt={l: percorso(l, "home") for l in C.LINGUE}, attiva="home")
+
+
+def pagina_mercati(L, monete, fg):
+    t = TX.T[L]
+    cur = percorso(L, "mercati")
+    heat = tv("stock-heatmap", {"exchanges": [], "dataSource": "SPX500", "grouping": "sector", "blockSize": "market_cap_basic",
+                                "blockColor": "change", "hasTopBar": False, "isDataSetEnabled": False, "isZoomEnabled": True,
+                                "hasSymbolTooltip": True, "isMonoSize": False}, 560, L)
+    cal = tv("events", {"isTransparent": True, "importanceFilter": "0,1", "countryFilter": "us,eu,it,de,gb,cn,jp"}, 470, L)
+    cross = tv("forex-cross-rates", {"currencies": ["EUR", "USD", "JPY", "GBP", "CHF", "AUD", "CAD", "CNY"], "isTransparent": True}, 400, L)
+    fg_card = ""
+    if fg:
+        ult = fg[-1]
+        etichetta = t["fg"].get(ult["value_classification"], ult["value_classification"])
+        a, b = t["fg_ass"]
+        fg_card = riquadro(t["fg_t"], f'<div class="fg-2"><div class="fgbox">{gauge(int(ult["value"]), etichetta)}'
+                                      f'<div class="fg-l"><span>{a}</span><strong>{e(etichetta)}</strong><span>{b}</span></div></div>'
+                                      f'<div><p class="sub">{t["fg_30"]}</p>{linea_fg(fg, L)}</div></div>')
+    corpo = f"""{ticker(L)}
+<main class="wrap">
+  {intestazione(t["pag_mercati"], t["pag_mercati_sub"])}
+  {annuncio("alto", L)}
+  {riquadro(t["heatmap"], heat, sub=t["heatmap_sub"])}
+  <div class="grid2">
+    {riquadro(t["overview"], panoramica(L, 470))}
+    {riquadro(t["calendario"], cal, sub=t["calendario_sub"])}
+  </div>
+  <div class="grid2">
+    {riquadro(t["sessioni"], sessioni(L), sub=t["sessioni_sub"])}
+    {riquadro(t["cross"], cross, sub=t["cross_sub"])}
+  </div>
+  {annuncio("centro", L)}
+  <div class="grid2">
+    {riquadro(t["movers"], movers(monete, L), sub=t["movers_sub"])}
+    {fg_card}
+  </div>
+  {box_crypto(monete, fg, L, cur, completo=True)}
+  {annuncio("basso", L)}
+</main>"""
+    return pagina(L, cur, t["pag_mercati"], corpo, t["pag_mercati_sub"], alt={l: percorso(l, "mercati") for l in C.LINGUE}, attiva="mercati")
+
+
+def pagina_notizie(L, eventi):
+    t = TX.T[L]
+    cur = percorso(L, "notizie")
+    lista = sorted(eventi, key=lambda n: n["ultimo"], reverse=True)[:C.NOTIZIE_PAGINA_ULTIME]
+    gruppi, giorno = [], None
+    for i, n in enumerate(lista):
+        g = data_lunga(iso(n["ultimo"]), L)
+        if g != giorno:
+            if giorno:
+                gruppi.append("</div></section>")
+            gruppi.append(f'<section class="ffg"><h2 class="ffg-h">{e(g)}</h2><div class="ff">')
+            giorno = g
+        gruppi.append(riga_ff(n, L))
+        if i in (20, 50):
+            gruppi.append(annuncio("centro", L))
+    if giorno:
+        gruppi.append("</div></section>")
+    livelli = "".join(f'<button type="button" class="tg" data-imp="{k}" aria-pressed="true">{ico_imp(L, k)}{t["imp_s"][k]}</button>' for k in "hml")
+    presenti = {c for n in lista for c in n["categorie"] if c != "Altro"}
+    chips = f'<button type="button" class="chip" data-cat="" aria-pressed="true">{t["tutte_cat"]}</button>' + "".join(
+        f'<button type="button" class="chip" data-cat="{slug_cat(c)}" aria-pressed="false">{TX.ICONE[c][0]} {e(TX.CATEGORIE[L][c])}</button>'
+        for c in TX.CATEGORIE["it"] if c in presenti)
+    filtri = (f'<div class="flt" id="flt" data-n="{e(t["risultati"])}"><div class="flt-r"><input type="search" placeholder="{e(t["cerca"])}" aria-label="{e(t["cerca"])}">'
+              f'<span class="flt-k">{t["imp_t"]}</span>{livelli}</div><div class="flt-r chips">{chips}<span class="flt-n" aria-live="polite"></span></div></div>')
+    corpo = f"""<main class="wrap">
+  {intestazione(t["ultime"], t["ultime_sub"])}
+  {annuncio("alto", L)}
+  <div class="layout">
+    <div class="col">
+      {filtri}
+      <div class="box feed">{"".join(gruppi)}<p class="vuoto" hidden>{t["nessun_ris"]}</p></div>
+      {annuncio("basso", L)}
+    </div>
+    <aside class="side">
+      {riquadro(t["sessioni"], sessioni(L), sub=t["sessioni_sub"])}
+      {riquadro(t["riprese"], piu_riprese(eventi, L), sub=t["riprese_sub"])}
+      {annuncio("laterale", L)}
+      {riquadro(t["temi"], temi(eventi, L), sub=t["temi_sub"])}
+    </aside>
+  </div>
+</main>"""
+    return pagina(L, cur, t["ultime"], corpo, t["ultime_sub"], alt={l: percorso(l, "notizie") for l in C.LINGUE}, attiva="notizie")
+
+
+def pagina_briefing(L, b, prec, succ, slug_altre):
+    t = TX.T[L]
+    cur = TX.CARTELLA[L] + f"briefing/{b['slug']}.html"
+    nav = '<nav class="bnav">' + (f'<a href="{prec["slug"]}.html">{t["prec"]}</a>' if prec else "<span></span>") + \
+          (f'<a href="{succ["slug"]}.html">{t["succ"]}</a>' if succ else "<span></span>") + "</nav>"
+    titolo = t["brief_del"].format(q=b["quando"])
+    corpo = f"""<main class="wrap narrow"><p class="crumb"><a href="{rel(cur, percorso(L, "home"))}">{t["home"]}</a> / <a href="index.html">{t["brief_t"]}</a></p>
+<h1 class="pt">{e(titolo)}</h1><p class="ai">{t["ai_nota"]}</p>
+{annuncio("alto", L)}<article class="doc">{markdown(b["corpo"])}</article>{annuncio("basso", L)}{nav}</main>"""
+    alt = {l: TX.CARTELLA[l] + f"briefing/{b['slug']}.html" for l in C.LINGUE if b["slug"] in slug_altre.get(l, ())}
+    return pagina(L, cur, titolo, corpo, f"{titolo}: {t['sottotitolo']}.", alt=alt, attiva="briefing")
+
+
+def indice_briefing(L, brief):
+    t = TX.T[L]
+    cur = percorso(L, "briefing")
+    voci = "".join(f'<li><a href="{b["slug"]}.html">{t["brief_del"].format(q=e(b["quando"]))}</a></li>' for b in brief)
+    corpo = f"""<main class="wrap narrow"><h1 class="pt">{t["brief_t"]}</h1><p class="sub">{t["brief_sub"]}</p>
+{annuncio("alto", L)}<ul class="lst big">{voci or "<li class=mu>" + t["nessun_brief"] + "</li>"}</ul></main>"""
+    return pagina(L, cur, t["brief_t"], corpo, t["brief_sub"], alt={l: percorso(l, "briefing") for l in C.LINGUE}, attiva="briefing")
+
+
+def statica(L, chiave):
+    if chiave == "404":
+        titolo, testo = TX.T[L]["non_trovata"], TX.T[L]["non_trovata_txt"]
+    else:
+        titolo, testo = TX.STATICHE[chiave][L]
+    cur = percorso(L, chiave)
+    corpo = f'<main class="wrap narrow"><h1 class="pt">{e(titolo)}</h1><article class="doc">{markdown(testo)}</article></main>'
+    return pagina(L, cur, titolo, corpo, alt={l: percorso(l, chiave) for l in C.LINGUE}, attiva=chiave)
+
+
+# ================================================================ main
+def main():
+    print("Raccolta notizie…")
+    notizie, stato = raccolta.raccogli_notizie()
+    errori = [k for k, v in stato.items() if v.startswith("errore")]
+    print(f"  {len(notizie)} notizie, fonti in errore: {errori or 'nessuna'}")
+    limite = (ADESSO - timedelta(hours=30)).isoformat(timespec="seconds")
+    notizie = [analisi.classifica(n) for n in notizie if n["fonte"] not in C.FONTI_ESCLUSE and n["pubblicato"] >= limite]
+    eventi = analisi.raggruppa(notizie)
+    print("Traduzione titoli…")
+    prepara_titoli(eventi)
+    try:
+        monete, fg = leggi_crypto()
+    except Exception as ex:
+        print("  crypto non disponibili:", ex)
+        monete, fg = [], []
+    brief = {L: leggi_briefing(L) for L in C.LINGUE}
+    slug = {L: {b["slug"] for b in brief[L]} for L in C.LINGUE}
+
+    if os.path.isdir(OUT):
+        shutil.rmtree(OUT)
+    os.makedirs(OUT)
+    # grafica, script e file di verifica (es. Google Search Console) vanno nella radice del sito
+    for f in os.listdir(os.path.join(BASE, "statico")):
+        shutil.copy(os.path.join(BASE, "statico", f), OUT)
+
+    def scrivi(rel_path, testo):
+        p = os.path.join(OUT, *rel_path.split("/"))
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(testo)
+
+    pagine_sitemap = []
+    for L in C.LINGUE:
+        scrivi(percorso(L, "home"), home(L, eventi, monete, fg, brief[L]))
+        scrivi(percorso(L, "mercati"), pagina_mercati(L, monete, fg))
+        scrivi(percorso(L, "notizie"), pagina_notizie(L, eventi))
+        scrivi(percorso(L, "briefing"), indice_briefing(L, brief[L]))
+        for i, b in enumerate(brief[L]):
+            p = TX.CARTELLA[L] + f"briefing/{b['slug']}.html"
+            scrivi(p, pagina_briefing(L, b, brief[L][i + 1] if i + 1 < len(brief[L]) else None, brief[L][i - 1] if i else None, slug))
+            pagine_sitemap.append(p)
+        for k in ("chi", "legali", "privacy", "404"):
+            scrivi(percorso(L, k), statica(L, k))
+        pagine_sitemap += [percorso(L, k) for k in ("home", "mercati", "notizie", "briefing", "chi")]
+
+    url = C.URL_SITO.rstrip("/")
+    scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+           + "".join(f"<url><loc>{e(url + '/' + p)}</loc></url>\n" for p in pagine_sitemap) + "</urlset>\n")
+    scrivi("robots.txt", f"User-agent: *\nAllow: /\nSitemap: {url}/sitemap.xml\n")
+    if C.ADSENSE_CLIENT:
+        scrivi("ads.txt", f"google.com, {C.ADSENSE_CLIENT.replace('ca-', '')}, DIRECT, f08c47fec0942fa0\n")
+    scrivi("stato.json", json.dumps({"generato": ADESSO.isoformat(timespec="seconds"), "eventi": len(eventi),
+                                     "briefing": {L: len(b) for L, b in brief.items()}, "fonti_in_errore": errori}, ensure_ascii=False, indent=1))
+    print(f"Sito generato in {OUT}: {len(eventi)} eventi, lingue {C.LINGUE}, briefing {[len(b) for b in brief.values()]}.")
+
+
+if __name__ == "__main__":
+    main()

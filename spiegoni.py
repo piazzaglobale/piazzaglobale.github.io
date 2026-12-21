@@ -5,6 +5,7 @@ Uso:  python spiegoni.py            → crea tutti i video in social/spiegoni/
 Per ogni video: <nome>.mp4 e <nome>.txt (didascalia con hashtag, pronta da incollare).
 Per aggiungerne uno, copia una voce di SPIEGONI e cambia i testi: frasi brevi, una idea per punto.
 """
+import datetime
 import os
 import sys
 
@@ -122,6 +123,28 @@ def main():
             with open(base + ".txt", "w", encoding="utf-8") as f:
                 f.write(didascalia(s, sito, C.TELEGRAM))
             print("fatto:", base + ".mp4")
+
+
+# Ordine di uscita, uno al giorno dal 22 dicembre 2026; finita la lista ricomincia da capo.
+CALENDARIO = ["bitcoin", "oro", "interesse-composto", "euro-dollaro", "etf", "dividendo",
+              "ftse-mib", "spread", "inflazione", "tassi-bce", "petrolio", "wall-street"]
+INIZIO = datetime.date(2026, 12, 22)
+
+
+def del_giorno(giorno):
+    nome = CALENDARIO[(giorno - INIZIO).days % len(CALENDARIO)]
+    return next(s for s in SPIEGONI if s["nome"] == nome)
+
+
+def crea_del_giorno(cartella, giorno, sito, canale):
+    """Usato da genera.py: spiegone.mp4 + spiegone-didascalia.txt con lo spiegone di quel giorno."""
+    s = del_giorno(giorno)
+    mp4, txt = os.path.join(cartella, "spiegone.mp4"), os.path.join(cartella, "spiegone-didascalia.txt")
+    if not video.spiegone(mp4, s["tema"], s["domanda"], s["punti"], sito, canale):
+        return None
+    with open(txt, "w", encoding="utf-8") as f:
+        f.write(didascalia(s, sito, canale))
+    return s["nome"]
 
 
 if __name__ == "__main__":

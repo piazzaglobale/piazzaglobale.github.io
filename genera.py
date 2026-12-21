@@ -1008,6 +1008,14 @@ def immagini_social(quot, fg, sintesi=""):
             fatti += ["reel.mp4", "reel-didascalia.txt"]
     except Exception as ex:
         print("  video non generato:", ex)
+    # spiegone del giorno (calendario in spiegoni.py), per l'invio delle 12:30 su TikTok
+    try:
+        import spiegoni
+        nome = spiegoni.crea_del_giorno(OUT, ADESSO.date(), sito, C.TELEGRAM)
+        if nome:
+            fatti += [f"spiegone.mp4 ({nome})", "spiegone-didascalia.txt"]
+    except Exception as ex:
+        print("  spiegone non generato:", ex)
     # logo per i profili social, scaricabile dal sito
     try:
         import logo

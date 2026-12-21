@@ -17,6 +17,7 @@ from datetime import datetime, timedelta, timezone
 import analisi
 import config_sito as C
 import immagini
+import video
 import raccolta
 import testi as TX
 import traduci
@@ -972,7 +973,7 @@ def pagina_quotazioni(L, quot):
     return pagina(L, cur, t["oggi_t"], corpo, t["oggi_sub"], alt={l: percorso(l, "oggi") for l in C.LINGUE}, attiva="oggi")
 
 
-def immagini_social(quot, fg):
+def immagini_social(quot, fg, sintesi=""):
     """Card del giorno e anteprime dei link, con i valori principali."""
     scelta = [("FTSE MIB", "FTSE MIB", "yahoo:FTSEMIB.MI", "punti"), ("DAX", "DAX", "yahoo:^GDAXI", "punti"),
               ("S&P 500", "S&P 500", "yahoo:^GSPC", "punti"), ("Nasdaq", "Nasdaq", "yahoo:^IXIC", "punti"),
@@ -992,11 +993,22 @@ def immagini_social(quot, fg):
         u = fg[-1]
         fgd = {L: (u["value"], TX.T[L]["fg"].get(u["value_classification"], u["value_classification"])) for L in ("it", "en")}
     sito = C.URL_SITO.split("://", 1)[-1].rstrip("/")
+    fatti = []
     try:
-        return immagini.genera_tutte(OUT, righe, fgd, quando, sito, C.TELEGRAM)
+        fatti = immagini.genera_tutte(OUT, righe, fgd, quando, sito, C.TELEGRAM)
     except Exception as ex:  # un'immagine non riuscita non deve fermare il sito
         print("  immagini social non generate:", ex)
-        return []
+    # video verticale per Reels / TikTok / Shorts, con la didascalia pronta da incollare
+    try:
+        notizie = video.notizie_da_sintesi(sintesi)
+        if righe["it"] and video.crea(os.path.join(OUT, "reel.mp4"), righe["it"], fgd.get("it"), quando["it"],
+                                      notizie, sito, C.TELEGRAM):
+            with open(os.path.join(OUT, "reel-didascalia.txt"), "w", encoding="utf-8") as f:
+                f.write(video.didascalia(righe["it"], notizie, sito, C.TELEGRAM))
+            fatti += ["reel.mp4", "reel-didascalia.txt"]
+    except Exception as ex:
+        print("  video non generato:", ex)
+    return fatti
 
 
 # ================================================================ main
@@ -1049,7 +1061,8 @@ def main():
             scrivi(url_oggi(L, s), pagina_oggi(L, s, quot, eventi))
             pagine_sitemap.append(url_oggi(L, s))
         pagine_sitemap += [percorso(L, k) for k in ("home", "mercati", "oggi", "notizie", "briefing", "chi")]
-    print("  immagini social:", immagini_social(quot, fg) or "nessuna")
+    sintesi = brief["it"][0]["sintesi"] if brief.get("it") else ""
+    print("  immagini social:", immagini_social(quot, fg, sintesi) or "nessuna")
 
     url = C.URL_SITO.rstrip("/")
     scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

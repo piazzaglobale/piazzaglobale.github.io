@@ -1,0 +1,5 @@
+sito/
+modelli/
+cache/
+__pycache__/
+*.pyc

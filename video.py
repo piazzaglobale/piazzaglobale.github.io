@@ -155,16 +155,68 @@ def scena_finale(d, t, sito, canale):
         _centro(d, y + 22, v, f, _mix(I.BIANCO, ai))
 
 
+# ---------------------------------------------------------------- "spiegoni": video sempre validi, da programmare
+def scena_domanda(d, t, tema, domanda):
+    _testata(d)
+    a = _ease(t / 0.5)
+    _centro(d, 560, tema.upper(), I.font(46, True), _mix(I.ACCENTO, a))
+    f = I.font(96, True)
+    righe = _a_capo(d, domanda, f, X1 - X0)
+    for i, r in enumerate(righe):
+        ai = _ease((t - 0.2 - i * 0.15) / 0.5)
+        _centro(d, 660 + i * 116 + int(30 * (1 - ai)), r, f, _mix(I.BIANCO, ai))
+    y = 660 + len(righe) * 116 + 50
+    _centro(d, y, "Te lo spiego in 20 secondi", I.font(44, True), _mix(I.GRIGIO, _ease((t - 0.9) / 0.5)))
+
+
+def scena_punto(d, t, tema, n, totale, testo):
+    _testata(d)
+    d.text((X0, 250), tema.upper(), font=I.font(52, True), fill=I.ACCENTO)
+    a = _ease(t / 0.45)
+    # numero del punto in un cerchio
+    cx, cy, r = W // 2, 620, 70
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), fill=_mix((26, 95, 208), a))
+    num = f"{n}"
+    fn = I.font(80, True)
+    d.text((cx - d.textlength(num, font=fn) / 2, cy - 52), num, font=fn, fill=_mix(I.BIANCO, a))
+    _centro(d, 710, f"{n} di {totale}", I.font(34), _mix(I.GRIGIO, a))
+    f = I.font(66, True)
+    righe = _a_capo(d, testo, f, X1 - X0)
+    y0 = 820
+    for i, rr in enumerate(righe):
+        ai = _ease((t - 0.15 - i * 0.12) / 0.45)
+        _centro(d, y0 + i * 84 + int(26 * (1 - ai)), rr, f, _mix(I.BIANCO, ai))
+
+
+def scena_finale_spiegone(d, t, sito, canale):
+    scena_finale(d, t, sito, canale)
+    _centro(d, 1300, "Informazione, non consulenza finanziaria", I.font(32), _mix(I.GRIGIO, _ease((t - 1) / 0.5)))
+
+
+def spiegone(percorso, tema, domanda, punti, sito, canale):
+    """Video sempre valido: domanda, 3-4 punti, invito a seguire. Durata circa 18-22 secondi."""
+    scene = [(2.8, lambda d, t: scena_domanda(d, t, tema, domanda))]
+    for i, p in enumerate(punti, 1):
+        durata = 2.6 + len(p) * 0.022   # più testo, più tempo per leggerlo
+        scene.append((durata, lambda d, t, i=i, p=p: scena_punto(d, t, tema, i, len(punti), p)))
+    scene.append((3.4, lambda d, t: scena_finale_spiegone(d, t, sito, canale)))
+    return _monta(percorso, scene)
+
+
 # ---------------------------------------------------------------- montaggio
 def crea(percorso, righe, fg, quando, notizie, sito, canale):
-    if not (I.DISPONIBILE and FFMPEG):
-        print("  video saltato (pip install pillow imageio-ffmpeg)")
-        return False
     scene = [(2.6, lambda d, t: scena_apertura(d, t, quando)),
              (0.9 + len(righe) * 0.32 + 2.6, lambda d, t: scena_mercati(d, t, righe, fg))]
     if notizie:
         scene.append((0.8 + len(notizie) * 1.6 + 2.0, lambda d, t: scena_notizie(d, t, notizie)))
     scene.append((3.4, lambda d, t: scena_finale(d, t, sito, canale)))
+    return _monta(percorso, scene)
+
+
+def _monta(percorso, scene):
+    if not (I.DISPONIBILE and FFMPEG):
+        print("  video saltato (pip install pillow imageio-ffmpeg)")
+        return False
     totale = sum(s[0] for s in scene)
     cmd = [FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
            "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",

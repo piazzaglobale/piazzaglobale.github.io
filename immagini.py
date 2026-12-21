@@ -33,13 +33,28 @@ def font(dim, grassetto=False):
     return ImageFont.load_default(dim)
 
 
+# Simbolo del marchio: il mondo (cerchio) con dentro le candele di borsa.
+# Ogni candela: (posizione x, corpo dall'alto, corpo al basso, stoppino dall'alto, stoppino al basso, sale?)
+# in frazioni del raggio, partendo dal centro.
+CANDELE = [(-0.44, 0.19, 0.50, 0.0, 0.62, True), (-0.16, 0.0, 0.31, -0.19, 0.44, False),
+           (0.16, -0.25, 0.19, -0.44, 0.31, True), (0.44, -0.56, -0.06, -0.72, 0.06, True)]
+
+
+def simbolo(d, cx, cy, r):
+    w = max(2, round(r * 0.09))
+    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=BIANCO, width=w)
+    bw, sw = r * 0.2, max(1, round(r * 0.04))
+    for dx, bt, bb, st, sb, sale in CANDELE:
+        x = cx + dx * r
+        d.line((x, cy + st * r, x, cy + sb * r), fill=BIANCO, width=sw)
+        d.rounded_rectangle((x - bw / 2, cy + bt * r, x + bw / 2, cy + bb * r), radius=max(1, int(r * 0.04)),
+                            fill=SU if sale else GIU)
+
+
 def _logo(d, x, y, r):
-    """Mappamondo del logo: cerchio, meridiano ed equatore su quadrato blu arrotondato."""
+    """Icona del marchio: simbolo su quadrato blu arrotondato (lato 2r)."""
     d.rounded_rectangle((x, y, x + 2 * r, y + 2 * r), radius=int(r * 0.55), fill=(26, 95, 208))
-    cx, cy, rr, w = x + r, y + r, r * 0.62, max(3, r // 9)
-    d.ellipse((cx - rr, cy - rr, cx + rr, cy + rr), outline=BIANCO, width=w)
-    d.ellipse((cx - rr * 0.45, cy - rr, cx + rr * 0.45, cy + rr), outline=BIANCO, width=w)
-    d.line((cx - rr, cy, cx + rr, cy), fill=BIANCO, width=w)
+    simbolo(d, x + r, y + r, r * 0.7)
 
 
 def _freccia(d, x, y, dim, var):

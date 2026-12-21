@@ -563,7 +563,7 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="{"it_IT" if L == "it" else "en_GB"}">
 <meta name="theme-color" content="#0b1d39">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231a5fd0'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='white' stroke-width='2.4'/%3E%3Cellipse cx='16' cy='16' rx='4' ry='9' fill='none' stroke='white' stroke-width='2.2'/%3E%3Cpath d='M7 16 H25' stroke='white' stroke-width='2.2'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232c78f0'/%3E%3Cstop offset='1' stop-color='%230e2854'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23fff' stroke-width='1.9'/%3E%3Cpath d='M11.4 16V22.5M14.3 14V20.6M17.7 11.4V19.3M20.6 8.4V16.6' stroke='%23fff' stroke-width='.7'/%3E%3Crect x='10.35' y='18' width='2.1' height='3.25' rx='.4' fill='%234ade80'/%3E%3Crect x='13.25' y='16' width='2.1' height='3.26' rx='.4' fill='%23f87171'/%3E%3Crect x='16.63' y='13.4' width='2.1' height='4.6' rx='.4' fill='%234ade80'/%3E%3Crect x='19.57' y='10.1' width='2.1' height='5.25' rx='.4' fill='%234ade80'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="{rel(cur, "style.css")}">
 <script src="{rel(cur, "piazza.js")}" defer></script>
 {ads}

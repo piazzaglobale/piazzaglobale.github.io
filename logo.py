@@ -1,4 +1,4 @@
-"""Logo di Piazza Globale per i social: lo stesso mappamondo dell'icona del sito.
+"""Logo di Piazza Globale per i social: il mondo con dentro le candele di borsa (stesso simbolo di sito, card e reel).
 
 Uso: python logo.py  →  cartella social/
   logo-profilo.png      1080×1080  immagine profilo (Instagram, TikTok, Telegram, YouTube, X): regge il ritaglio rotondo
@@ -10,7 +10,7 @@ from PIL import Image, ImageDraw
 
 import immagini as I
 
-BLU, BLU_SCURO = (26, 95, 208), (14, 62, 150)
+CHIARO, SCURO = (44, 120, 240), (14, 40, 84)
 S = 4  # disegno 4 volte più grande e poi riduco: bordi lisci
 
 
@@ -22,19 +22,27 @@ def _sfumato(w, h, c1, c2):
     return Image.composite(Image.new("RGB", (w, h), c2), Image.new("RGB", (w, h), c1), g)
 
 
-def mappamondo(d, cx, cy, r, colore=(255, 255, 255)):
-    """Cerchio, meridiano ed equatore: stesse proporzioni della favicon (r 9, meridiano 4, tratto 2,4 su 32)."""
-    w = int(r * 0.26)
-    d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=colore, width=w)
-    d.ellipse((cx - r * 0.44, cy - r, cx + r * 0.44, cy + r), outline=colore, width=int(w * 0.92))
-    d.rectangle((cx - r + w * 0.5, cy - w * 0.46, cx + r - w * 0.5, cy + w * 0.46), fill=colore)  # resta dentro il cerchio
+def _icona(lato, r_simbolo, angoli=0):
+    """Fondo sfumato con meridiano ed equatore appena accennati, poi il simbolo."""
+    im = _sfumato(lato, lato, CHIARO, SCURO).convert("RGBA")
+    c, r = lato / 2, r_simbolo
+    velo = Image.new("RGBA", (lato, lato), (0, 0, 0, 0))
+    v = ImageDraw.Draw(velo)
+    w = int(r * 0.04)
+    v.line((c - r * 0.93, c, c + r * 0.93, c), fill=(255, 255, 255, 70), width=w)
+    v.ellipse((c - r * 0.42, c - r, c + r * 0.42, c + r), outline=(255, 255, 255, 70), width=w)
+    im = Image.alpha_composite(im, velo).convert("RGB")
+    I.simbolo(ImageDraw.Draw(im), c, c, r)
+    if angoli:
+        m = Image.new("L", (lato, lato), 0)
+        ImageDraw.Draw(m).rounded_rectangle((0, 0, lato, lato), radius=angoli, fill=255)
+        return im, m
+    return im, None
 
 
 def profilo(percorso):
     L = 1080 * S
-    im = _sfumato(L, L, (40, 112, 232), BLU_SCURO)
-    d = ImageDraw.Draw(im)
-    mappamondo(d, L / 2, L / 2, L * 0.25)   # resta ben dentro il cerchio del ritaglio
+    im, _ = _icona(L, L * 0.32)   # resta ben dentro il cerchio del ritaglio
     im.resize((1080, 1080), Image.LANCZOS).save(percorso, optimize=True)
 
 
@@ -44,11 +52,8 @@ def orizzontale(percorso):
     d = ImageDraw.Draw(im)
     lato = 300 * S
     x, y = 110 * S, (H - lato) // 2
-    icona = _sfumato(lato, lato, (40, 112, 232), BLU_SCURO)
-    maschera = Image.new("L", (lato, lato), 0)
-    ImageDraw.Draw(maschera).rounded_rectangle((0, 0, lato, lato), radius=int(lato * 0.24), fill=255)
+    icona, maschera = _icona(lato, lato * 0.34, angoli=int(lato * 0.24))
     im.paste(icona, (x, y), maschera)
-    mappamondo(d, x + lato / 2, y + lato / 2, lato * 0.28)
     tx = x + lato + 70 * S
     d.text((tx, 120 * S), "Piazza Globale", font=I.font(150 * S, True), fill=I.BIANCO)
     d.text((tx + 6 * S, 310 * S), "Mercati, economia e mondo in parole semplici", font=I.font(52 * S), fill=I.GRIGIO)

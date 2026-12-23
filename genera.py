@@ -284,13 +284,127 @@ def movers(monete, L):
             f'<line x1="{centro}" x2="{centro}" y1="0" y2="{h - 4}" class="ax"/>{righe}</svg>')
 
 
+# ================================================================ mercati "dal vivo": dati nostri (Yahoo + CoinGecko), grafici disegnati nel browser
+MERC = []   # riempito da main() con raccolta.leggi_mercati(): valore, variazione, serie intraday a 15 minuti
+NOMI_EN = {"Oro": "Gold", "Petrolio WTI": "WTI crude", "Gas naturale": "Natural gas", "Tasso USA 10a": "US 10Y yield"}
+GRUPPI = {"Indici azionari": ("Indici azionari", "Stock indices"), "Materie prime": ("Materie prime", "Commodities"),
+          "Tassi, cambi & volatilità": ("Tassi, cambi e volatilità", "Rates, FX & volatility"), "Crypto": ("Crypto", "Crypto")}
+POLSO = ["FTSEMIB.MI", "^GSPC", "^IXIC", "^GDAXI", "GC=F", "BZ=F", "EURUSD=X", "bitcoin"]
+
+
+def nome_m(m, L):
+    return NOMI_EN.get(m["nome"], m["nome"]) if L == "en" else m["nome"]
+
+
+def dec_m(m):
+    v = m.get("valore") or 0
+    if m.get("simbolo") in ("EURUSD=X",):
+        return 4
+    if m.get("simbolo") == "^TNX":
+        return 3
+    return 0 if v >= 10000 else 2
+
+
+def mercati_live(monete):
+    """Mercati di borsa + le crypto principali, tutti con la stessa forma (per ticker, riquadri e mappa)."""
+    out = [dict(m, chiave=m["simbolo"]) for m in MERC if m.get("valore") is not None]
+    ora = int(ADESSO.timestamp())
+    for c in monete[:6]:
+        if (c.get("symbol") or "").upper() in STABLE or c.get("current_price") is None:
+            continue
+        s = ((c.get("sparkline_in_7d") or {}).get("price") or [])[-49:]
+        out.append({"nome": c["name"], "simbolo": c["symbol"].upper(), "chiave": c["id"], "valore": c["current_price"],
+                    "variazione": c.get("price_change_percentage_24h"), "precedente": s[-25] if len(s) > 25 else None,
+                    "serie": [round(x, 6) for x in s], "tempi": [ora - (len(s) - 1 - i) * 3600 for i in range(len(s))],
+                    "gruppo": "Crypto", "crypto": c["id"]})
+    return out
+
+
+def fmt_m(m, L):
+    return numero(m["valore"], dec_m(m), L)
+
+
+def freccia(v, L):
+    if v is None:
+        return '<span class="vr">–</span>'
+    return f'<span class="vr {"up" if v >= 0 else "down"}">{"▲" if v >= 0 else "▼"} {var_testo(v, L)}</span>'
+
+
+def nastro(L, monete):
+    """Ticker scorrevole con i nostri dati (si ferma passandoci sopra; fermo se l'utente preferisce meno movimento)."""
+    voci = "".join(f'<span class="tp-i"><b>{e(nome_m(m, L))}</b><span class="tp-v"{f" data-live={chr(34)}{m["crypto"]}{chr(34)}" if m.get("crypto") else ""}>{fmt_m(m, L)}</span>'
+                   f'{freccia(m.get("variazione"), L)}</span>' for m in mercati_live(monete))
+    if not voci:
+        return ""
+    return f'<div class="tape" aria-label="{"Mercati" if L == "it" else "Markets"}"><div class="tape-in">{voci}<span aria-hidden="true" class="tape-dup">{voci}</span></div></div>'
+
+
+def mini_area(serie, su, prec=None):
+    """Mini grafico ad area per i riquadri (si disegna con un'animazione all'apertura)."""
+    if not serie or len(serie) < 2:
+        return ""
+    lo, hi = min(serie + ([prec] if prec else [])), max(serie + ([prec] if prec else []))
+    span = (hi - lo) or 1
+    W, H = 120, 36
+    pts = [(i * W / (len(serie) - 1), H - 3 - (v - lo) / span * (H - 6)) for i, v in enumerate(serie)]
+    linea = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
+    base = f'<line x1="0" x2="{W}" y1="{H - 3 - (prec - lo) / span * (H - 6):.1f}" y2="{H - 3 - (prec - lo) / span * (H - 6):.1f}" class="ma-p"/>' if prec else ""
+    return (f'<svg class="ma {"up" if su else "down"}" viewBox="0 0 {W} {H}" preserveAspectRatio="none" aria-hidden="true">{base}'
+            f'<polygon points="0,{H} {linea} {W},{H}" class="ma-f"/><polyline points="{linea}" class="ma-l" /></svg>')
+
+
+def polso(L, monete):
+    """Riquadri dei mercati principali: clic su uno per vederlo nel grafico grande (disegnato da piazza.js)."""
+    tutti = {m["chiave"]: m for m in mercati_live(monete)}
+    scelti = [tutti[k] for k in POLSO if k in tutti]
+    if not scelti:
+        return "", ""
+    dati, tiles = [], ""
+    for i, m in enumerate(scelti):
+        v = m.get("variazione")
+        dati.append({"n": nome_m(m, L), "d": dec_m(m), "v": m["valore"], "c": v, "p": m.get("precedente"),
+                     "s": m.get("serie", [])[-120:], "t": m.get("tempi", [])[-120:], "x": "24h" if m.get("crypto") else "1d"})
+        tiles += (f'<button type="button" class="ptl" data-i="{i}" aria-pressed="{"true" if i == 0 else "false"}">'
+                  f'<span class="pt-n">{e(nome_m(m, L))}</span>'
+                  f'<span class="pt-v" data-count="{m["valore"]}" data-dec="{dec_m(m)}"{f" data-live={chr(34)}{m["crypto"]}{chr(34)}" if m.get("crypto") else ""}>{fmt_m(m, L)}</span>'
+                  f'{freccia(v, L)}{mini_area(m.get("serie", []), (v or 0) >= 0, m.get("precedente"))}</button>')
+    t = TX.T[L]
+    griglia = f'<div class="pts" role="group" aria-label="{e(t["mercati_t"])}">{tiles}</div>'
+    fuoco = (f'<div class="fz" id="fz"><div class="fz-h"><div><span class="fz-n"></span><span class="fz-v"></span><span class="fz-c"></span></div>'
+             f'<span class="fz-x"></span></div><div class="fz-g"><svg class="fz-s" role="img" aria-label=""></svg><div class="fz-tip" hidden></div></div>'
+             f'<script type="application/json" id="fz-dati">{json.dumps(dati, separators=(",", ":"))}</script></div>')
+    return griglia, fuoco
+
+
+def mappa(L, monete):
+    """Mappa di calore dei mercati: il colore dice quanto si è mosso (verde sale, rosso scende, grigio fermo)."""
+    gruppi = {}
+    for m in mercati_live(monete):
+        gruppi.setdefault(m["gruppo"], []).append(m)
+    if not gruppi:
+        return ""
+    def passo(v):
+        if v is None:
+            return 0
+        return max(-3, min(3, round(v / 0.6))) if abs(v) >= 0.15 else 0
+    out = ""
+    for g in ("Indici azionari", "Materie prime", "Tassi, cambi & volatilità", "Crypto"):
+        if g not in gruppi:
+            continue
+        celle = "".join(f'<div class="hm-c" data-s="{passo(m.get("variazione"))}" title="{e(nome_m(m, L))}: {fmt_m(m, L)} ({var_testo(m.get("variazione"), L)})">'
+                        f'<span class="hm-n">{e(nome_m(m, L))}</span><span class="hm-v">{fmt_m(m, L)}</span>'
+                        f'<span class="hm-p">{var_testo(m.get("variazione"), L)}</span></div>' for m in gruppi[g])
+        out += f'<div class="hm-g"><h3>{GRUPPI[g][0 if L == "it" else 1]}</h3><div class="hm">{celle}</div></div>'
+    leg = "".join(f'<i data-s="{s}"></i>' for s in range(-3, 4))
+    return f'<div class="hms">{out}</div><div class="hm-leg"><span>−2%</span>{leg}<span>+2%</span></div>'
+
+
 # ================================================================ widget TradingView (gratuiti per siti pubblici)
 def tv(widget, cfg, altezza, L):
-    cfg = {**cfg, "locale": TX.T[L]["locale"], "colorTheme": "light", "width": "100%", "height": "100%"}
-    return (f'<div class="tv" style="height:{altezza}px"><div class="tradingview-widget-container" style="height:100%">'
-            f'<div class="tradingview-widget-container__widget" style="height:100%"></div>'
-            f'<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-{widget}.js" async>'
-            f'{json.dumps(cfg)}</script></div></div>')
+    """Il widget lo monta piazza.js quando entra nello schermo, nel tema (chiaro/scuro) scelto dal visitatore."""
+    cfg = {**cfg, "locale": TX.T[L]["locale"], "width": "100%", "height": "100%"}
+    return (f'<div class="tv" style="height:{altezza}px" data-tv="{widget}" data-cfg="{e(json.dumps(cfg, separators=(",", ":")))}">'
+            f'<div class="tv-wait">TradingView…</div></div>')
 
 
 def ticker(L):
@@ -299,9 +413,7 @@ def ticker(L):
          ("BITSTAMP:BTCUSD", "Bitcoin"), ("BITSTAMP:ETHUSD", "Ethereum")]
     cfg = {"symbols": [{"proName": p, "title": t} for p, t in s], "showSymbolLogo": True, "isTransparent": True,
            "displayMode": "adaptive", "colorTheme": "light", "locale": TX.T[L]["locale"]}
-    return (f'<div class="ticker"><div class="tradingview-widget-container"><div class="tradingview-widget-container__widget"></div>'
-            f'<script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>'
-            f'{json.dumps(cfg)}</script></div></div>')
+    return f'<div class="ticker" data-tv="ticker-tape" data-cfg="{e(json.dumps(cfg, separators=(",", ":")))}"></div>'
 
 
 def grafico_apertura(L):
@@ -562,7 +674,8 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="{"it_IT" if L == "it" else "en_GB"}">
-<meta name="theme-color" content="#0b1d39">
+<meta name="theme-color" content="#070b14">
+<script>try{{var s=localStorage.getItem("pg-tema");if(s)document.documentElement.dataset.theme=s}}catch(x){{}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232c78f0'/%3E%3Cstop offset='1' stop-color='%230e2854'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23fff' stroke-width='1.9'/%3E%3Cpath d='M11.4 16V22.5M14.3 14V20.6M17.7 11.4V19.3M20.6 8.4V16.6' stroke='%23fff' stroke-width='.7'/%3E%3Crect x='10.35' y='18' width='2.1' height='3.25' rx='.4' fill='%234ade80'/%3E%3Crect x='13.25' y='16' width='2.1' height='3.26' rx='.4' fill='%23f87171'/%3E%3Crect x='16.63' y='13.4' width='2.1' height='4.6' rx='.4' fill='%234ade80'/%3E%3Crect x='19.57' y='10.1' width='2.1' height='5.25' rx='.4' fill='%234ade80'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="{rel(cur, "style.css")}">
 <script src="{rel(cur, "piazza.js")}" defer></script>
@@ -572,6 +685,7 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
 <div class="util"><div class="wrap util-in">
   <span class="clk" id="clk">{data_lunga(ADESSO, L)} · {orario(ADESSO)}</span>
   <div class="pills" aria-label="{t["sessioni"]}">{pillole_borse(L)}</div>
+  <button type="button" class="tema" id="tema" aria-label="{"Tema chiaro o scuro" if L == "it" else "Light or dark theme"}" title="{"Tema chiaro / scuro" if L == "it" else "Light / dark theme"}"><span aria-hidden="true"></span></button>
   <div class="lang">{lingue}</div>
 </div></div>
 <header class="top">
@@ -661,9 +775,11 @@ def home(L, eventi, monete, fg, brief):
     flusso = [n for n in sorted(eventi, key=lambda n: n["ultimo"], reverse=True) if n["link"] not in usati][:14]
     usati |= {n["link"] for n in flusso}
 
+    tiles, fuoco = polso(L, monete)
+    grafico = fuoco or grafico_apertura(L)
     blocco_top = ""
     if top:
-        blocco_top = (f'<section class="top-grid">{riquadro(t["grafico"], grafico_apertura(L), (rel(cur, percorso(L, "mercati")), t["vedi_tutto"]), cls="chart")}'
+        blocco_top = (f'<section class="top-grid">{riquadro(t["grafico"], grafico, (rel(cur, percorso(L, "mercati")), t["vedi_tutto"]), cls="chart")}'
                       f'<div class="sec-list">{"".join(secondaria(n, L) for n in top[:5])}</div></section>')
         if len(top) > 5:
             blocco_top += f'<section><h2 class="lbl">{t["altre_top"]}</h2><div class="crd-row">{"".join(carta(n, L) for n in top[5:8])}</div></section>'
@@ -686,9 +802,10 @@ def home(L, eventi, monete, fg, brief):
     destra = f'<p class="agg"><span class="dot"></span>{agg}<span class="agg-n">{t["fonti_n"].format(n=len(eventi), f=numero_fonti(eventi))}</span></p>'
     vai_mercati = (rel(cur, percorso(L, "mercati")), t["vedi_tutto"])
     corpo = f"""
-{ticker(L)}
+{nastro(L, monete) or ticker(L)}
 <main class="wrap">
   {intestazione(t["hero"], e(t["sottotitolo"]) + ".", destra)}
+  {tiles}
   <div class="layout">
     <div class="col">
       {blocco_top}
@@ -729,10 +846,15 @@ def pagina_mercati(L, monete, fg):
         fg_card = riquadro(t["fg_t"], f'<div class="fg-2"><div class="fgbox">{gauge(int(ult["value"]), etichetta)}'
                                       f'<div class="fg-l"><span>{a}</span><strong>{e(etichetta)}</strong><span>{b}</span></div></div>'
                                       f'<div><p class="sub">{t["fg_30"]}</p>{linea_fg(fg, L)}</div></div>')
-    corpo = f"""{ticker(L)}
+    hm = mappa(L, monete)
+    hm_box = riquadro("Mappa dei mercati" if L == "it" else "Market map", hm,
+                      sub="Verde sale, rosso scende: più è intenso, più si è mosso oggi. Passa sopra per i dettagli." if L == "it"
+                      else "Green is up, red is down: the deeper the colour, the bigger today's move. Hover for details.") if hm else ""
+    corpo = f"""{nastro(L, monete) or ticker(L)}
 <main class="wrap">
   {intestazione(t["pag_mercati"], t["pag_mercati_sub"])}
   <nav class="qlinks">{"".join(f'<a href="{rel(cur, url_oggi(L, s))}">{e(s[L]["h1"].split(":")[0])}</a>' for s in TX.OGGI)}</nav>
+  {hm_box}
   {annuncio("alto", L)}
   {riquadro(t["heatmap"], heat, sub=t["heatmap_sub"])}
   <div class="grid2">
@@ -836,7 +958,8 @@ def leggi_quotazioni(monete):
     """Valori per pagine "oggi" e card: {fonte: (valore, variazione %, riferimento)}."""
     q = {}
     try:
-        for m in raccolta.leggi_mercati():
+        MERC[:] = raccolta.leggi_mercati()
+        for m in MERC:
             if m.get("valore") is not None:
                 q["yahoo:" + m["simbolo"]] = (m["valore"], m["variazione"], "chiusura")
     except Exception as ex:
@@ -1050,6 +1173,7 @@ def main():
         print("  crypto non disponibili:", ex)
         monete, fg = [], []
     quot = leggi_quotazioni(monete)
+    print(f"  mercati: {sum(1 for m in MERC if m.get('valore') is not None)}/{len(MERC)} con dati")
     brief = {L: leggi_briefing(L) for L in C.LINGUE}
     slug = {L: {b["slug"] for b in brief[L]} for L in C.LINGUE}
 

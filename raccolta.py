@@ -212,11 +212,14 @@ def leggi_mercati():
             var = (prezzo - prec) / prec * 100 if prezzo and prec else None
             try:
                 chiusure = res["indicators"]["quote"][0]["close"]
-                serie = [round(c, 5) for c in chiusure if c is not None]
+                orari = res.get("timestamp") or [None] * len(chiusure)
+                coppie = [(t, round(c, 5)) for t, c in zip(orari, chiusure) if c is not None]
+                serie = [c for _, c in coppie]
+                tempi = [t for t, _ in coppie]
             except (KeyError, IndexError, TypeError):
-                serie = []
+                serie, tempi = [], []
             risultati.append({"nome": nome, "simbolo": simbolo, "valore": prezzo, "variazione": var,
-                              "precedente": prec, "serie": serie, "gruppo": _gruppo_mercato(simbolo)})
+                              "precedente": prec, "serie": serie, "tempi": tempi, "gruppo": _gruppo_mercato(simbolo)})
         except Exception as e:  # una fonte che non risponde non blocca le altre
             risultati.append({"nome": nome, "simbolo": simbolo, "valore": None, "variazione": None, "errore": str(e)[:80]})
     return risultati

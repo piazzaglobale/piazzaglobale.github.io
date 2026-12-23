@@ -1,12 +1,262 @@
-/* Piazza Globale: orologio, borse aperte/chiuse, tempi relativi e filtri delle notizie. Nessuna libreria esterna. */
+/* Piazza Globale: tema chiaro/scuro, grafico interattivo, numeri che scorrono, prezzi crypto dal vivo,
+   widget TradingView su richiesta, orologio, borse aperte/chiuse, tempi relativi e filtri delle notizie.
+   Nessuna libreria esterna. */
 (function () {
   "use strict";
-  var L = document.documentElement.lang === "it" ? "it" : "en";
+  var root = document.documentElement;
+  root.classList.add("js");
+  var L = root.lang === "it" ? "it" : "en";
   var W = {
-    it: { open: "Aperta", closed: "Chiusa", closes: "chiude tra", opens: "apre tra", d: "g", h: "h", m: "min", now: "adesso", ago: " fa", tz: "ora italiana" },
-    en: { open: "Open", closed: "Closed", closes: "closes in", opens: "opens in", d: "d", h: "h", m: "min", now: "just now", ago: " ago", tz: "CET" }
+    it: { open: "Aperta", closed: "Chiusa", closes: "chiude tra", opens: "apre tra", d: "g", h: "h", m: "min", now: "adesso", ago: " fa", tz: "ora italiana",
+          prev: "chiusura prec.", prev24: "24 ore fa", d1: "ultima seduta, ogni 15 minuti", d24: "ultime 24 ore, ogni ora", ora: "Ora", val: "Valore", tab: "Vedi i dati in tabella", chart: "Andamento di" },
+    en: { open: "Open", closed: "Closed", closes: "closes in", opens: "opens in", d: "d", h: "h", m: "min", now: "just now", ago: " ago", tz: "CET",
+          prev: "prev. close", prev24: "24h ago", d1: "last session, every 15 minutes", d24: "last 24 hours, hourly", ora: "Time", val: "Value", tab: "See the data as a table", chart: "Price of" }
   }[L];
   var ROMA = "Europe/Rome", DAY = 864e5;
+  var pocoMoto = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  /* ---- numeri nel formato della lingua (1.234,56 / 1,234.56) ---- */
+  function num(v, dec) {
+    if (v == null || isNaN(v)) return "–";
+    var s = Math.abs(v).toFixed(dec), p = s.split("."), int = p[0].replace(/\B(?=(\d{3})+(?!\d))/g, L === "it" ? "." : ",");
+    return (v < 0 ? "−" : "") + int + (p[1] ? (L === "it" ? "," : ".") + p[1] : "");
+  }
+  function pct(v) { return v == null ? "–" : (v >= 0 ? "+" : "−") + num(Math.abs(v), 2) + "%"; }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  var fmtOra = new Intl.DateTimeFormat(L, { timeZone: ROMA, hour: "2-digit", minute: "2-digit" });
+  var fmtGiorno = new Intl.DateTimeFormat(L, { timeZone: ROMA, weekday: "short", hour: "2-digit", minute: "2-digit" });
+
+  /* ---- tema chiaro / scuro (ricordato sul dispositivo) ---- */
+  function temaAttuale() {
+    var t = root.dataset.theme;
+    if (t) return t;
+    return window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  }
+  var bt = document.getElementById("tema");
+  if (bt) bt.addEventListener("click", function () {
+    var nuovo = temaAttuale() === "dark" ? "light" : "dark";
+    root.dataset.theme = nuovo;
+    try { localStorage.setItem("pg-tema", nuovo); } catch (x) {}
+    rimontaTV();
+    if (fuoco) fuoco.disegna(false);
+  });
+
+  /* ---- widget TradingView: montati quando entrano nello schermo, nel tema giusto ---- */
+  var tvVisti = [];
+  function montaTV(box) {
+    var cfg = JSON.parse(box.getAttribute("data-cfg"));
+    cfg.colorTheme = temaAttuale();
+    if (box.classList.contains("ticker")) cfg.isTransparent = true;
+    box.innerHTML = "";
+    var c = document.createElement("div"); c.className = "tradingview-widget-container"; c.style.height = "100%";
+    var w = document.createElement("div"); w.className = "tradingview-widget-container__widget"; w.style.height = "100%";
+    var s = document.createElement("script"); s.type = "text/javascript"; s.async = true;
+    s.src = "https://s3.tradingview.com/external-embedding/embed-widget-" + box.getAttribute("data-tv") + ".js";
+    s.text = JSON.stringify(cfg);
+    c.appendChild(w); c.appendChild(s); box.appendChild(c);
+    box._montato = cfg.colorTheme;
+  }
+  function rimontaTV() { tvVisti.forEach(function (b) { if (b._montato && b._montato !== temaAttuale()) montaTV(b); }); }
+  var tvBox = [].slice.call(document.querySelectorAll("[data-tv]"));
+  if ("IntersectionObserver" in window) {
+    var ioTV = new IntersectionObserver(function (voci) {
+      voci.forEach(function (v) { if (v.isIntersecting) { ioTV.unobserve(v.target); tvVisti.push(v.target); montaTV(v.target); } });
+    }, { rootMargin: "300px" });
+    tvBox.forEach(function (b) { ioTV.observe(b); });
+  } else tvBox.forEach(function (b) { tvVisti.push(b); montaTV(b); });
+
+  /* ---- numeri che scorrono fino al valore ---- */
+  function scorri(el) {
+    var fine = parseFloat(el.getAttribute("data-count")), dec = +el.getAttribute("data-dec") || 0;
+    if (isNaN(fine)) return;
+    var t0 = null, da = fine * 0.985;
+    function passo(t) {
+      if (!t0) t0 = t;
+      var k = Math.min(1, (t - t0) / 1100), e = 1 - Math.pow(1 - k, 3);
+      el.textContent = num(da + (fine - da) * e, dec);
+      if (k < 1) requestAnimationFrame(passo);
+    }
+    requestAnimationFrame(passo);
+  }
+
+  /* ---- comparsa dei riquadri mentre si scorre ---- */
+  var daMostrare = [].slice.call(document.querySelectorAll("main .box, main .card, main .crd, main .sec-list, main .b30, main .tgbox, main .pts"));
+  if ("IntersectionObserver" in window) {
+    daMostrare.forEach(function (el) { if (!el.classList.contains("pts")) el.classList.add("rv"); });
+    var ioRv = new IntersectionObserver(function (voci) {
+      voci.forEach(function (v) {
+        if (!v.isIntersecting) return;
+        ioRv.unobserve(v.target);
+        v.target.classList.add("vis");
+        if (v.target.classList.contains("pts")) v.target.querySelectorAll("[data-count]").forEach(scorri);
+      });
+    }, { threshold: 0.08 });
+    daMostrare.forEach(function (el) { ioRv.observe(el); });
+  } else daMostrare.forEach(function (el) { el.classList.add("vis"); });
+
+  /* ---- grafico grande: mirino, etichetta, tastiera, tabella ---- */
+  var fuoco = null;
+  (function () {
+    var box = document.getElementById("fz"), dati = document.getElementById("fz-dati");
+    if (!box || !dati) return;
+    var D = JSON.parse(dati.textContent), idx = 0;
+    var svg = box.querySelector(".fz-s"), tip = box.querySelector(".fz-tip"), NS = "http://www.w3.org/2000/svg";
+    var tiles = [].slice.call(document.querySelectorAll(".ptl[data-i]"));
+    var tabella = document.createElement("details"); tabella.className = "fz-tbl"; box.appendChild(tabella);
+    var geo = null, sel = -1;
+    svg.setAttribute("tabindex", "0");
+
+    function el(n, a) { var x = document.createElementNS(NS, n); for (var k in a) x.setAttribute(k, a[k]); return x; }
+    function intestazione(m) {
+      box.querySelector(".fz-n").textContent = m.n;
+      box.querySelector(".fz-v").textContent = num(m.v, m.d);
+      var c = box.querySelector(".fz-c");
+      c.textContent = (m.c >= 0 ? "▲ " : "▼ ") + pct(m.c);
+      c.className = "fz-c " + (m.c >= 0 ? "up" : "down");
+      box.querySelector(".fz-x").textContent = m.x === "24h" ? W.d24 : W.d1;
+      svg.setAttribute("aria-label", W.chart + " " + m.n + ": " + num(m.v, m.d) + " (" + pct(m.c) + ")");
+      var righe = "";
+      for (var i = m.s.length - 1; i >= 0; i--) righe += "<tr><td>" + (m.t[i] ? fmtOra.format(new Date(m.t[i] * 1000)) : i) + "</td><td>" + num(m.s[i], m.d) + "</td></tr>";
+      tabella.innerHTML = "<summary>" + W.tab + "</summary><div class=tw><table><thead><tr><th>" + W.ora + "</th><th>" + W.val + "</th></tr></thead><tbody>" + righe + "</tbody></table></div>";
+    }
+    function tacche(lo, hi, n) {
+      var passo = (hi - lo) / n, p = Math.pow(10, Math.floor(Math.log10(passo))), r = passo / p;
+      passo = (r < 1.5 ? 1 : r < 3 ? 2 : r < 7 ? 5 : 10) * p;
+      var out = [], v = Math.ceil(lo / passo) * passo;
+      for (; v <= hi + 1e-9; v += passo) out.push(v);
+      return { v: out, dec: Math.max(0, -Math.floor(Math.log10(passo))) };
+    }
+    function disegna(anima) {
+      var m = D[idx], s = m.s;
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+      tip.hidden = true; sel = -1;
+      var r = svg.getBoundingClientRect(), Wd = Math.max(200, r.width), Ht = Math.max(160, r.height);
+      svg.setAttribute("viewBox", "0 0 " + Wd + " " + Ht);
+      if (!s || s.length < 2) { geo = null; return; }
+      var PL = 6, PR = 62, PT = 12, PB = 24;
+      var lo = Math.min.apply(null, s), hi = Math.max.apply(null, s);
+      if (m.p) { lo = Math.min(lo, m.p); hi = Math.max(hi, m.p); }
+      var pad = (hi - lo) * 0.1 || Math.abs(hi) * 0.002 || 1; lo -= pad; hi += pad;
+      var X = function (i) { return PL + i * (Wd - PL - PR) / (s.length - 1); };
+      var Y = function (v) { return PT + (hi - v) / (hi - lo) * (Ht - PT - PB); };
+      geo = { X: X, Y: Y, m: m, PL: PL, PR: PR, Wd: Wd, Ht: Ht, PT: PT, PB: PB };
+      var defs = el("defs", {}), g = el("linearGradient", { id: "fz-grad", x1: 0, y1: 0, x2: 0, y2: 1 });
+      g.appendChild(el("stop", { offset: "0", "stop-color": "var(--series)", "stop-opacity": ".32" }));
+      g.appendChild(el("stop", { offset: "1", "stop-color": "var(--series)", "stop-opacity": "0" }));
+      defs.appendChild(g); svg.appendChild(defs);
+      var tk = tacche(lo, hi, 4), dec = Math.min(Math.max(tk.dec, 0), Math.max(m.d, 0) + 1);
+      tk.v.forEach(function (v) {
+        svg.appendChild(el("line", { x1: PL, x2: Wd - PR, y1: Y(v), y2: Y(v), "class": "gl" }));
+        var t = el("text", { x: Wd - PR + 8, y: Y(v) + 4, "class": "ax-t" }); t.textContent = num(v, dec); svg.appendChild(t);
+      });
+      var nx = Math.min(5, s.length), usati = {};
+      for (var k = 0; k < nx; k++) {
+        var i = Math.round(k * (s.length - 1) / (nx - 1));
+        if (usati[i] || !m.t[i]) continue; usati[i] = 1;
+        var tx = el("text", { x: X(i), y: Ht - 6, "class": "ax-t", "text-anchor": k === 0 ? "start" : k === nx - 1 ? "end" : "middle" });
+        tx.textContent = fmtOra.format(new Date(m.t[i] * 1000)); svg.appendChild(tx);
+      }
+      if (m.p) {
+        svg.appendChild(el("line", { x1: PL, x2: Wd - PR, y1: Y(m.p), y2: Y(m.p), "class": "pc" }));
+        var pt = el("text", { x: PL + 4, y: Y(m.p) - 5, "class": "pc-t" }); pt.textContent = (m.x === "24h" ? W.prev24 : W.prev) + " " + num(m.p, m.d); svg.appendChild(pt);
+      }
+      var d = "";
+      s.forEach(function (v, i) { d += (i ? "L" : "M") + X(i).toFixed(1) + "," + Y(v).toFixed(1); });
+      svg.appendChild(el("path", { d: d + "L" + X(s.length - 1).toFixed(1) + "," + (Ht - PB) + "L" + PL + "," + (Ht - PB) + "Z", "class": "ar" + (anima ? " fade" : "") }));
+      svg.appendChild(el("path", { d: d, "class": "ln" + (anima ? " draw" : ""), pathLength: 1 }));
+      var ux = X(s.length - 1), uy = Y(s[s.length - 1]);
+      svg.appendChild(el("circle", { cx: ux, cy: uy, r: 4, "class": "last-r" }));
+      svg.appendChild(el("circle", { cx: ux, cy: uy, r: 4, "class": "last" }));
+      geo.xh = el("line", { y1: PT, y2: Ht - PB, "class": "xh", visibility: "hidden" });
+      geo.xd = el("circle", { r: 5, "class": "xd", visibility: "hidden" });
+      svg.appendChild(geo.xh); svg.appendChild(geo.xd);
+    }
+    function mostra(i) {
+      if (!geo) return;
+      var m = geo.m, s = m.s; i = Math.max(0, Math.min(s.length - 1, i)); sel = i;
+      var x = geo.X(i), y = geo.Y(s[i]);
+      geo.xh.setAttribute("x1", x); geo.xh.setAttribute("x2", x); geo.xh.setAttribute("visibility", "visible");
+      geo.xd.setAttribute("cx", x); geo.xd.setAttribute("cy", y); geo.xd.setAttribute("visibility", "visible");
+      var rif = m.p || s[0], c = (s[i] - rif) / rif * 100;
+      var quando = m.t[i] ? (m.x === "24h" ? fmtGiorno : fmtOra).format(new Date(m.t[i] * 1000)) : "";
+      tip.innerHTML = "<strong>" + num(s[i], m.d) + "</strong><span>" + esc(quando) + "</span> · <b class=" + (c >= 0 ? "up" : "down") + ">" + pct(c) + "</b>";
+      tip.hidden = false;
+      var r = svg.getBoundingClientRect(), px = x / geo.Wd * r.width, w = tip.offsetWidth / 2 + 4;
+      tip.style.left = Math.max(w, Math.min(r.width - w, px)) + "px";
+      tip.style.top = (y / geo.Ht * r.height > 70 ? 4 : r.height - tip.offsetHeight - 30) + "px";
+    }
+    function nascondi() { if (!geo) return; tip.hidden = true; geo.xh.setAttribute("visibility", "hidden"); geo.xd.setAttribute("visibility", "hidden"); sel = -1; }
+    svg.addEventListener("pointermove", function (ev) {
+      if (!geo) return;
+      var r = svg.getBoundingClientRect(), x = (ev.clientX - r.left) / r.width * geo.Wd;
+      mostra(Math.round((x - geo.PL) / (geo.Wd - geo.PL - geo.PR) * (geo.m.s.length - 1)));
+    });
+    svg.addEventListener("pointerleave", nascondi);
+    svg.addEventListener("blur", nascondi);
+    svg.addEventListener("keydown", function (ev) {
+      if (!geo) return;
+      var n = geo.m.s.length;
+      if (ev.key === "ArrowLeft") { mostra(sel < 0 ? n - 1 : sel - 1); ev.preventDefault(); }
+      else if (ev.key === "ArrowRight") { mostra(sel < 0 ? 0 : sel + 1); ev.preventDefault(); }
+      else if (ev.key === "Home") { mostra(0); ev.preventDefault(); }
+      else if (ev.key === "End") { mostra(n - 1); ev.preventDefault(); }
+      else if (ev.key === "Escape") nascondi();
+    });
+    function scegli(i, anima) {
+      idx = i;
+      tiles.forEach(function (t) { t.setAttribute("aria-pressed", +t.getAttribute("data-i") === i ? "true" : "false"); });
+      intestazione(D[i]); disegna(anima);
+    }
+    tiles.forEach(function (t) {
+      t.addEventListener("click", function () {
+        scegli(+t.getAttribute("data-i"), true);
+        if (window.innerWidth < 1040) box.scrollIntoView({ behavior: pocoMoto ? "auto" : "smooth", block: "center" });
+      });
+    });
+    scegli(0, true);
+    if ("ResizeObserver" in window) {
+      var ultimo = 0;
+      new ResizeObserver(function (e) { var w = Math.round(e[0].contentRect.width); if (w !== ultimo) { ultimo = w; disegna(false); } }).observe(svg);
+    }
+    fuoco = { disegna: disegna, D: D, aggiorna: function (i, v) { D[i].v = v; if (i === idx) box.querySelector(".fz-v").textContent = num(v, D[i].d); } };
+  })();
+
+  /* ---- prezzi crypto dal vivo (CoinGecko, ogni minuto, solo con la pagina in vista) ---- */
+  (function () {
+    var nodi = [].slice.call(document.querySelectorAll("[data-live]"));
+    if (!nodi.length || !window.fetch) return;
+    var ids = [], dec = {};
+    nodi.forEach(function (n) { var k = n.getAttribute("data-live"); if (ids.indexOf(k) < 0) ids.push(k); });
+    function giro() {
+      if (document.hidden) return;
+      fetch("https://api.coingecko.com/api/v3/simple/price?vs_currencies=usd&include_24hr_change=true&ids=" + ids.join(","))
+        .then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (j) {
+          if (!j) return;
+          nodi.forEach(function (n) {
+            var k = n.getAttribute("data-live"), q = j[k];
+            if (!q || q.usd == null) return;
+            var d = +(n.getAttribute("data-dec") || (q.usd >= 10000 ? 0 : 2)), nuovo = num(q.usd, d);
+            if (n.textContent === nuovo) return;
+            var prima = parseFloat(n.getAttribute("data-count") || "0");
+            n.textContent = nuovo; n.setAttribute("data-count", q.usd);
+            { n.classList.remove("fl-up", "fl-down"); void n.offsetWidth; n.classList.add(q.usd >= prima ? "fl-up" : "fl-down"); }
+            var vr = n.parentNode && n.parentNode.querySelector(".vr");
+            if (vr && q.usd_24h_change != null) { vr.textContent = (q.usd_24h_change >= 0 ? "▲ " : "▼ ") + pct(q.usd_24h_change); vr.className = "vr " + (q.usd_24h_change >= 0 ? "up" : "down"); }
+            if (fuoco && n.closest && n.closest(".ptl")) fuoco.aggiorna(+n.closest(".ptl").getAttribute("data-i"), q.usd);
+          });
+        })["catch"](function () {});
+    }
+    setTimeout(giro, 8000);
+    setInterval(giro, 60000);
+  })();
+
+  /* ---- barra di lettura sulle pagine lunghe ---- */
+  if (document.querySelector(".doc")) {
+    var barra = document.createElement("div"); barra.className = "prog"; document.body.appendChild(barra);
+    var su = function () { var h = document.documentElement, k = h.scrollTop / Math.max(1, h.scrollHeight - h.clientHeight); barra.style.transform = "scaleX(" + Math.min(1, k) + ")"; };
+    addEventListener("scroll", su, { passive: true }); su();
+  }
 
   /* ---- pulsante "Copia link" ---- */
   document.addEventListener("click", function (ev) {
@@ -44,7 +294,6 @@
     return (Date.UTC(p.y, p.mo, p.d, p.h, p.mi, p.s) - Math.floor(ms / 1000) * 1000) / 6e4;
   }
   function minuti(hhmm) { var a = hhmm.split(":"); return +a[0] * 60 + +a[1]; }
-  /* istante in cui nel fuso tz è la data (y,mo,d) alle min minuti */
   function istante(tz, y, mo, d, min) {
     var g = Date.UTC(y, mo, d, 0, min), t = g - offset(tz, g) * 6e4;
     return g - offset(tz, t) * 6e4;
@@ -94,7 +343,7 @@
     var clk = document.getElementById("clk");
     if (clk) {
       clk.textContent = new Intl.DateTimeFormat(L, { timeZone: ROMA, weekday: "short", day: "numeric", month: "short",
-        hour: "2-digit", minute: "2-digit" }).format(new Date(adesso)) + " " + W.tz;
+        hour: "2-digit", minute: "2-digit", second: "2-digit" }).format(new Date(adesso)) + " " + W.tz;
     }
   }
 
@@ -140,5 +389,6 @@
   aggiornaRelativi();
   aggiornaBorse();
   filtri();
-  setInterval(function () { aggiornaRelativi(); aggiornaBorse(); }, 30000);
+  setInterval(aggiornaBorse, 1000);
+  setInterval(aggiornaRelativi, 30000);
 })();

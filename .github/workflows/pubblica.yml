@@ -82,7 +82,6 @@ jobs:
   # lo spiegone e il reel del giorno. Ogni video una sola volta al giorno; senza BUFFER_API_KEY non fa nulla.
   tiktok:
     needs: pubblica
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     concurrency:
       group: tiktok

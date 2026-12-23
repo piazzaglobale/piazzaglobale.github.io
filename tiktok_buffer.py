@@ -1,4 +1,5 @@
-"""Pubblica su TikTok, tramite Buffer, i 2 video del giorno: lo spiegone alle 12:30 e il reel alle 19:00 (ora italiana).
+"""Pubblica tramite Buffer i 2 video del giorno (spiegone alle 12:30, reel alle 19:00, ora italiana) su TikTok
+e su ogni altro canale video collegato a Buffer: YouTube (come Short) e Instagram (come Reel).
 
 Gira su GitHub Actions dopo ogni aggiornamento programmato del sito, quindi funziona anche a PC spento.
 Serve il segreto BUFFER_API_KEY (Buffer → Settings → API). Senza, lo script non fa nulla e non dà errore.
@@ -18,7 +19,8 @@ from zoneinfo import ZoneInfo
 from config_sito import URL_SITO
 
 ORG = "6b296d483ae4417e2010f336"        # organizzazione Buffer di Piazza Globale
-CANALE = "6b296d9901be4a856ca05c3a"     # TikTok @piazzaglobale_news
+CANALE = "6b296d9901be4a856ca05c3a"     # TikTok @piazzaglobale_news (sempre presente)
+VIDEO_OK = ("tiktok", "youtube", "instagram")   # servizi che accettano i nostri video verticali
 try:
     ROMA = ZoneInfo("Europe/Rome")
 except Exception:   # Windows senza tzdata: solo per le prove locali (ora solare)
@@ -60,12 +62,25 @@ def scarica_testo(url):
         return r.read().decode("utf-8").strip()
 
 
-def gia_in_buffer(chiave):
-    """Coppie (giorno di uscita, prima riga) dei post TikTok già in Buffer (programmati, in uscita o usciti)."""
+def canali(chiave):
+    """Canali video collegati a Buffer: [(id, servizio, nome)]. Se l'elenco non si legge, solo TikTok."""
+    try:
+        d = graphql('query { channels(input: { organizationId: "%s" }) { id name service isDisconnected } }' % ORG, chiave)
+        lista = [(c["id"], c["service"], c.get("name") or c["service"]) for c in d["channels"]
+                 if c.get("service") in VIDEO_OK and not c.get("isDisconnected")]
+        if lista:
+            return lista
+    except Exception as ex:
+        print("Elenco canali non disponibile, uso solo TikTok:", ex)
+    return [(CANALE, "tiktok", "piazzaglobale_news")]
+
+
+def gia_in_buffer(chiave, canale):
+    """Coppie (giorno di uscita, prima riga) dei post di un canale già in Buffer (programmati, in uscita o usciti)."""
     d = graphql('query { posts(first: 30, input: { organizationId: "%s", '
                 'filter: { status: [scheduled, sending, sent], channelIds: ["%s"] }, '
                 'sort: [{ field: dueAt, direction: desc }] }) '
-                '{ edges { node { text dueAt createdAt } } } }' % (ORG, CANALE), chiave)
+                '{ edges { node { text dueAt createdAt } } } }' % (ORG, canale), chiave)
     fatti = set()
     for e in d["posts"]["edges"]:
         n = e["node"]
@@ -90,15 +105,25 @@ def carica_video(chiave, url, nome):
     return a["id"]
 
 
-def pubblica(chiave, testo, asset, uscita):
+def extra(servizio, testo):
+    """Impostazioni richieste da ogni social: YouTube vuole titolo e categoria, Instagram il tipo (Reel)."""
+    if servizio == "youtube":
+        titolo = testo.split("\n")[0].strip()[:95] + " #shorts"
+        return ', metadata: { youtube: { type: short, title: %s, categoryId: "27", madeForKids: false } }' % json.dumps(titolo)
+    if servizio == "instagram":
+        return ', metadata: { instagram: { type: reel, shouldShareToFeed: true } }'
+    return ""
+
+
+def pubblica(chiave, testo, asset, uscita, canale=CANALE, servizio="tiktok"):
     if uscita:
         tempi = 'mode: customScheduled, dueAt: %s' % json.dumps(uscita.astimezone(datetime.timezone.utc).isoformat())
     else:
         tempi = 'mode: shareNow'
     d = graphql('mutation { createPost(input: { text: %s, channelId: "%s", schedulingType: automatic, %s, '
-                'assets: [{ video: { id: "%s" } }] }) '
+                'assets: [{ video: { id: "%s" } }]%s }) '
                 '{ ... on PostActionSuccess { post { id dueAt } } ... on MutationError { message } } }'
-                % (json.dumps(testo), CANALE, tempi, asset), chiave)
+                % (json.dumps(testo), canale, tempi, asset, extra(servizio, testo)), chiave)
     r = d["createPost"]
     if "post" not in r:
         raise RuntimeError("Buffer ha rifiutato il post: " + r.get("message", str(r)))
@@ -116,13 +141,16 @@ def main():
     sito = URL_SITO.rstrip("/") + "/"
     mezzanotte = datetime.datetime.combine(oggi, datetime.time(0, 0), ROMA)
     ore = lambda h_m, giorni=0: mezzanotte + datetime.timedelta(days=giorni, hours=h_m[0], minutes=h_m[1])
-    fatti = set()
+    fatti = {}
     errori = 0
+    elenco = [(CANALE, "tiktok", "piazzaglobale_news")]
     if chiave and not prova:
-        # a ogni giro controlla che chiave e collegamento funzionino, anche fuori orario (1 richiesta)
-        fatti = gia_in_buffer(chiave)
-        print("Collegamento a Buffer OK. Post TikTok già in Buffer:",
-              sorted(f"{g} {t}" for g, t in fatti if g >= oggi) or "nessuno")
+        # a ogni giro controlla che chiave e collegamento funzionino, anche fuori orario
+        elenco = canali(chiave)
+        for cid, serv, nome in elenco:
+            fatti[cid] = gia_in_buffer(chiave, cid)
+            print(f"Collegamento a Buffer OK ({serv} {nome}). Già in Buffer:",
+                  sorted(f"{g} {t}" for g, t in fatti[cid] if g >= oggi) or "nessuno")
     for v in VIDEO:
         uscita = ore(v["uscita"], v["giorno"])
         if not ore(v["da"]) <= adesso < ore(v["fino"]):
@@ -135,16 +163,24 @@ def main():
             if prova:
                 print(f"{v['nome']}: pubblicherei «{prima}» " + (f"il {uscita:%d/%m alle %H:%M}" if quando else "subito"))
                 continue
-            if (uscita.date(), prima) in fatti:
-                print(f"{v['nome']}: «{prima}» è già in Buffer per il {uscita:%d/%m}.")
-                continue
-            asset = carica_video(chiave, f"{sito}{v['mp4']}?d={adesso:%Y%m%d%H%M}", f"{v['mp4'][:-4]}-{uscita:%Y%m%d}.mp4")
-            post = pubblica(chiave, testo, asset, quando)
-            fatti.add((uscita.date(), prima))
-            print(f"{v['nome']}: «{prima}» programmato su TikTok ({post.get('dueAt') or 'subito'}).")
         except Exception as ex:
             errori += 1
             print(f"{v['nome']}: ERRORE {ex}")
+            continue
+        asset = None
+        for cid, serv, nome in elenco:
+            try:
+                if (uscita.date(), prima) in fatti.get(cid, set()):
+                    print(f"{v['nome']}: «{prima}» è già in Buffer su {serv} per il {uscita:%d/%m}.")
+                    continue
+                if not asset:
+                    asset = carica_video(chiave, f"{sito}{v['mp4']}?d={adesso:%Y%m%d%H%M}", f"{v['mp4'][:-4]}-{uscita:%Y%m%d}.mp4")
+                post = pubblica(chiave, testo, asset, quando, cid, serv)
+                fatti.setdefault(cid, set()).add((uscita.date(), prima))
+                print(f"{v['nome']}: «{prima}» programmato su {serv} ({post.get('dueAt') or 'subito'}).")
+            except Exception as ex:
+                errori += 1
+                print(f"{v['nome']} su {serv}: ERRORE {ex}")
     if errori:
         sys.exit(1)
 

@@ -27,6 +27,11 @@ OUT = os.path.join(BASE, "sito")
 BRIEF_DIR = os.path.join(BASE, "briefing")
 ADESSO = datetime.now(timezone.utc)
 PRINCIPALE = C.LINGUE[0]
+try:
+    from zoneinfo import ZoneInfo
+    ROMA = ZoneInfo("Europe/Rome")
+except Exception:   # Windows senza tzdata
+    ROMA = timezone(timedelta(hours=1))
 e = html.escape
 STABLE = {"USDT", "USDC", "DAI", "FDUSD", "TUSD", "USDE", "USDS", "PYUSD", "USD1", "BUSD", "USDD", "RLUSD"}
 
@@ -286,7 +291,7 @@ def movers(monete, L):
 
 # ================================================================ mercati "dal vivo": dati nostri (Yahoo + CoinGecko), grafici disegnati nel browser
 MERC = []   # riempito da main() con raccolta.leggi_mercati(): valore, variazione, serie intraday a 15 minuti
-NOMI_EN = {"Oro": "Gold", "Petrolio WTI": "WTI crude", "Gas naturale": "Natural gas", "Tasso USA 10a": "US 10Y yield"}
+NOMI_EN = {"Argento": "Silver", "Oro": "Gold", "Petrolio WTI": "WTI crude", "Gas naturale": "Natural gas", "Tasso USA 10a": "US 10Y yield"}
 GRUPPI = {"Indici azionari": ("Indici azionari", "Stock indices"), "Materie prime": ("Materie prime", "Commodities"),
           "Tassi, cambi & volatilità": ("Tassi, cambi e volatilità", "Rates, FX & volatility"), "Crypto": ("Crypto", "Crypto")}
 POLSO = ["FTSEMIB.MI", "^GSPC", "^IXIC", "^GDAXI", "GC=F", "BZ=F", "EURUSD=X", "bitcoin"]
@@ -300,7 +305,7 @@ def dec_m(m):
     v = m.get("valore") or 0
     if m.get("simbolo") in ("EURUSD=X",):
         return 4
-    if m.get("simbolo") == "^TNX":
+    if m.get("simbolo") in ("^TNX", "NG=F"):
         return 3
     return 0 if v >= 10000 else 2
 
@@ -620,7 +625,19 @@ def box_telegram(L):
         return ""
     t = TX.T[L]
     return (f'<section class="tgbox"><div class="tgbox-i">{ICONA_TG}</div><div class="tgbox-c"><strong>{t["tg_t"]}</strong>'
-            f'<p>{t["tg_txt"]}</p></div>{tg_link("btn tg-btn", t["tg_cta"])}</section>')
+            f'<p>{t["tg_txt"]}</p></div>{tg_link("btn tg-btn", t["tg_cta"])}</section>') + box_newsletter(L)
+
+
+def box_newsletter(L):
+    """Iscrizione alla newsletter settimanale (Buttondown, gratuito). Nascosto finché config_sito.NEWSLETTER è vuoto."""
+    if not getattr(C, "NEWSLETTER", ""):
+        return ""
+    it = L == "it"
+    return (f'<form class="tgbox nl" action="https://buttondown.com/api/emails/embed-subscribe/{e(C.NEWSLETTER)}" method="post" target="_blank">'
+            f'<div class="tgbox-c"><strong>{"La settimana dei mercati, ogni domenica" if it else "The week in markets, every Sunday"}</strong>'
+            f'<p>{"I 5 fatti che contano, gratis nella tua email. Ti cancelli quando vuoi." if it else "The 5 things that mattered, free in your inbox. Unsubscribe any time."}</p></div>'
+            f'<div class="nl-f"><input type="email" name="email" required placeholder="{"la tua email" if it else "your email"}" aria-label="Email">'
+            f'<button class="btn" type="submit">{"Iscriviti" if it else "Subscribe"}</button></div></form>')
 
 
 # ---------------------------------------------------------------- condivisione
@@ -677,6 +694,7 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
 <meta name="theme-color" content="#070b14">
 <script>try{{var s=localStorage.getItem("pg-tema");if(s)document.documentElement.dataset.theme=s}}catch(x){{}}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%232c78f0'/%3E%3Cstop offset='1' stop-color='%230e2854'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Ccircle cx='16' cy='16' r='10.5' fill='none' stroke='%23fff' stroke-width='1.9'/%3E%3Cpath d='M11.4 16V22.5M14.3 14V20.6M17.7 11.4V19.3M20.6 8.4V16.6' stroke='%23fff' stroke-width='.7'/%3E%3Crect x='10.35' y='18' width='2.1' height='3.25' rx='.4' fill='%234ade80'/%3E%3Crect x='13.25' y='16' width='2.1' height='3.26' rx='.4' fill='%23f87171'/%3E%3Crect x='16.63' y='13.4' width='2.1' height='4.6' rx='.4' fill='%234ade80'/%3E%3Crect x='19.57' y='10.1' width='2.1' height='5.25' rx='.4' fill='%234ade80'/%3E%3C/svg%3E">
+<link rel="alternate" type="application/rss+xml" title="{e(C.NOME_SITO)} · {t["nav"]["briefing"]}" href="{e(url + TX.CARTELLA[L] + "feed.xml")}">
 <link rel="stylesheet" href="{rel(cur, "style.css")}">
 <script src="{rel(cur, "piazza.js")}" defer></script>
 {ads}
@@ -700,7 +718,7 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
   <div class="wrap">
     <div class="foot-grid">
       <div><a class="logo" href="{rel(cur, percorso(L, "home"))}"><span class="logo-m" aria-hidden="true"></span><span>{e(C.NOME_SITO)}</span></a><p>{e(t["descrizione"])}</p></div>
-      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{"<br>" + tg_link("", "Telegram") if C.TELEGRAM else ""}</p></div>
+      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{"<br>" + tg_link("", "Telegram") if C.TELEGRAM else ""}<br><a href="{rel(cur, percorso(L, "widget"))}">{"Widget gratuito per il tuo sito" if L == "it" else "Free widget for your site"}</a><br><a href="{rel(cur, TX.CARTELLA[L] + "feed.xml")}">RSS</a></p></div>
       <div><strong>{t["legali_l"]}</strong><p><a href="{rel(cur, percorso(L, "chi"))}">{t["chi_l"]}</a><br><a href="{rel(cur, percorso(L, "legali"))}">{t["legali_l"]}</a><br><a href="{rel(cur, percorso(L, "privacy"))}">{t["privacy_l"]}</a></p></div>
       <div><strong>{t["foot_fonti"]}</strong><p>{t["fonti_txt"]} · Crypto: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Fear &amp; Greed: <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a> · Charts: <a href="https://www.tradingview.com" target="_blank" rel="noopener">TradingView</a> · <a href="https://www.gdeltproject.org" target="_blank" rel="noopener">GDELT</a> · Translation: <a href="https://www.argosopentech.com" target="_blank" rel="noopener">Argos Translate</a></p></div>
     </div>
@@ -1156,6 +1174,111 @@ def immagini_social(quot, fg, sintesi=""):
     return fatti
 
 
+# ================================================================ promozione: widget, RSS, WhatsApp, newsletter
+def dati_widget(monete):
+    """dati/mercati.json: i mercati principali per il widget da incorporare su altri siti."""
+    tutti = {m["chiave"]: m for m in mercati_live(monete)}
+    out = []
+    for k in POLSO:
+        m = tutti.get(k)
+        if not m:
+            continue
+        s_ = m.get("serie", [])
+        passo = max(1, len(s_) // 40)
+        out.append({"n": {"it": nome_m(m, "it"), "en": nome_m(m, "en")}, "v": m["valore"], "d": dec_m(m),
+                    "c": None if m.get("variazione") is None else round(m["variazione"], 2), "s": s_[::passo][-40:]})
+    return json.dumps({"ora": f"{data_breve(ADESSO)} {orario(ADESSO)}", "mercati": out}, ensure_ascii=False, separators=(",", ":"))
+
+
+def data_breve(d):
+    return d.astimezone(ROMA).strftime("%d/%m")
+
+
+def pagina_widget(L):
+    it = L == "it"
+    cur = percorso(L, "widget")
+    url = C.URL_SITO.rstrip("/") + "/"
+    codice = {tema: f'<script src="{url}widget.js" data-lingua="{L}" data-tema="{tema}" async></script>' for tema in ("scuro", "chiaro")}
+    titolo = "Widget gratuito dei mercati per il tuo sito" if it else "Free market widget for your website"
+    sub = ("Borse, oro, petrolio, euro/dollaro e Bitcoin aggiornati ogni 30 minuti, con mini grafici. Copia una riga di codice e incollala nel tuo blog o sito: è gratis, senza registrazione e senza pubblicità."
+           if it else "Stocks, gold, oil, EUR/USD and Bitcoin updated every 30 minutes, with mini charts. Copy one line of code and paste it into your blog or website: free, no sign-up and no ads.")
+    passi = (["Scegli il tema (scuro o chiaro) e copia il codice.", "Incollalo nel tuo sito dove vuoi che compaia il riquadro: in WordPress usa un blocco “HTML personalizzato”.",
+              "Fatto: il widget si aggiorna da solo. Con <code>data-righe=\"4\"</code> mostri solo i primi 4 mercati; con <code>data-lingua=\"en\"</code> passa all'inglese."]
+             if it else ["Pick a theme (dark or light) and copy the code.", "Paste it where you want the box to appear: in WordPress use a “Custom HTML” block.",
+                         "Done: the widget updates itself. Add <code>data-righe=\"4\"</code> to show only the first 4 markets, or <code>data-lingua=\"it\"</code> for Italian."])
+    blocchi = ""
+    for tema, nome in (("scuro", "Tema scuro" if it else "Dark theme"), ("chiaro", "Tema chiaro" if it else "Light theme")):
+        blocchi += (f'<section class="card wg"><h2 class="h">{nome}</h2><div class="wg-in"><div class="wg-prev">{codice[tema]}</div>'
+                    f'<div class="wg-code"><textarea readonly rows="4" aria-label="{"Codice da copiare" if it else "Code to copy"}">{e(codice[tema])}</textarea>'
+                    f'<button type="button" class="btn wg-copia">{"Copia il codice" if it else "Copy code"}</button></div></div></section>')
+    corpo = f"""<main class="wrap narrow">
+  {intestazione(titolo, e(sub))}
+  <section class="card"><ol class="doc">{"".join(f"<li>{p}</li>" for p in passi)}</ol>
+  <p class="note">{"Il widget mostra un piccolo link a Piazza Globale come fonte dei dati: lascialo, è l'unica cosa che chiediamo." if it else "The widget shows a small link to Piazza Globale as the data source: please keep it, it is all we ask."}</p></section>
+  {blocchi}
+  {box_telegram(L)}
+</main>
+<script>document.querySelectorAll(".wg-copia").forEach(function(b){{b.addEventListener("click",function(){{var t=b.parentNode.querySelector("textarea");t.select();
+(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).catch(function(){{document.execCommand("copy")}});var o=b.textContent;b.textContent="{"Copiato ✓" if it else "Copied ✓"}";setTimeout(function(){{b.textContent=o}},1800)}})}})</script>"""
+    return pagina(L, cur, titolo, corpo, sub, alt={l: percorso(l, "widget") for l in C.LINGUE})
+
+
+def feed_rss(L, brief):
+    """feed.xml con gli ultimi briefing (per Feedly, Flipboard, Google News e la newsletter)."""
+    from email.utils import format_datetime
+    t = TX.T[L]
+    url = C.URL_SITO.rstrip("/") + "/"
+    voci = ""
+    for b in brief[:20]:
+        m = re.search(r"(\d{4})-(\d{2})-(\d{2})-(\d{2})(\d{2})", b["slug"])
+        quando = datetime(*map(int, m.groups()), tzinfo=ROMA) if m else ADESSO
+        link = url + TX.CARTELLA[L] + "briefing/" + b["slug"] + ".html"
+        testo = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", b.get("sintesi") or "")
+        testo = re.sub(r"[*_`#>]", "", testo).strip()
+        voci += (f"<item><title>{e(t['brief_del'].format(q=b['quando']))}</title><link>{e(link)}</link><guid isPermaLink=\"true\">{e(link)}</guid>"
+                 f"<pubDate>{format_datetime(quando)}</pubDate><description>{e(testo)}</description></item>\n")
+    return (f'<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom"><channel>'
+            f'<title>{e(C.NOME_SITO)} · {e(t["nav"]["briefing"])}</title><link>{e(url + TX.CARTELLA[L])}</link>'
+            f'<atom:link href="{e(url + TX.CARTELLA[L] + "feed.xml")}" rel="self" type="application/rss+xml"/>'
+            f'<description>{e(t["descrizione"])}</description><language>{L}</language>'
+            f'<lastBuildDate>{format_datetime(ADESSO)}</lastBuildDate>\n{voci}</channel></rss>\n')
+
+
+def testo_whatsapp(quot, sintesi):
+    """whatsapp.txt: il messaggio del giorno da incollare nel canale WhatsApp (WhatsApp non permette l'invio automatico)."""
+    righe = []
+    for nome, fonte, unita in (("FTSE MIB", "yahoo:FTSEMIB.MI", "punti"), ("S&P 500", "yahoo:^GSPC", "punti"), ("Oro", "yahoo:GC=F", "usd"),
+                               ("Brent", "yahoo:BZ=F", "usd"), ("EUR/USD", "yahoo:EURUSD=X", "cambio"), ("Bitcoin", "crypto:bitcoin", "usd")):
+        val, var, _ = quot.get(fonte, (None, None, None))
+        if val is not None:
+            righe.append(f"{'🟢' if (var or 0) >= 0 else '🔴'} *{nome}* {valore_fmt(val, unita, 'it')} ({var_testo(var, 'it')})")
+    punti = video.notizie_da_sintesi(sintesi) if sintesi else []
+    sito = C.URL_SITO.rstrip("/")
+    testo = f"📊 *Piazza Globale · {data_lunga(ADESSO, 'it')}*\n\n" + "\n".join(righe)
+    if punti:
+        testo += "\n\n📰 *In 30 secondi*\n" + "\n".join(f"• {p}" for p in punti)
+    testo += f"\n\n👉 Grafici e notizie: {sito}/?utm_source=whatsapp"
+    if C.TELEGRAM:
+        testo += f"\n📲 Telegram: t.me/{C.TELEGRAM}"
+    return testo + "\n"
+
+
+def testo_newsletter(brief):
+    """newsletter.txt: la settimana in breve dai briefing degli ultimi 7 giorni (pronta da incollare in Buttondown)."""
+    sito = C.URL_SITO.rstrip("/")
+    limite = (ADESSO - timedelta(days=7)).astimezone(ROMA).strftime("%Y-%m-%d")
+    scelti = [b for b in brief if b["slug"][9:19] >= limite][:7]
+    out = [f"# La settimana dei mercati · {data_lunga(ADESSO, 'it')}", ""]
+    for b in scelti:
+        punti = video.notizie_da_sintesi(b.get("sintesi") or "", 3)
+        if punti:
+            out += [f"## {TX.T['it']['brief_del'].format(q=b['quando'])}"] + [f"- {p}" for p in punti] + \
+                   [f"[Leggi il briefing completo]({sito}/briefing/{b['slug']}.html?utm_source=newsletter)", ""]
+    out += [f"Grafici e quotazioni aggiornati ogni 30 minuti: {sito}/?utm_source=newsletter", "",
+            "_Solo informazione, non è consulenza finanziaria._"]
+    return "\n".join(out) + "\n"
+
+
 # ================================================================ main
 def main():
     print("Raccolta notizie…")
@@ -1206,9 +1329,14 @@ def main():
         for s in TX.OGGI:
             scrivi(url_oggi(L, s), pagina_oggi(L, s, quot, eventi))
             pagine_sitemap.append(url_oggi(L, s))
-        pagine_sitemap += [percorso(L, k) for k in ("home", "mercati", "oggi", "notizie", "briefing", "chi")]
+        scrivi(percorso(L, "widget"), pagina_widget(L))
+        scrivi(TX.CARTELLA[L] + "feed.xml", feed_rss(L, brief[L]))
+        pagine_sitemap += [percorso(L, k) for k in ("home", "mercati", "oggi", "notizie", "briefing", "chi", "widget")]
     sintesi = brief["it"][0]["sintesi"] if brief.get("it") else ""
     print("  immagini social:", immagini_social(quot, fg, sintesi) or "nessuna")
+    scrivi("dati/mercati.json", dati_widget(monete))
+    scrivi("whatsapp.txt", testo_whatsapp(quot, sintesi))
+    scrivi("newsletter.txt", testo_newsletter(brief.get("it", [])))
 
     url = C.URL_SITO.rstrip("/")
     scrivi("sitemap.xml", '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'

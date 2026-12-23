@@ -79,7 +79,7 @@ MERCATI = [
     ("FTSEMIB.MI", "FTSE MIB"), ("^GDAXI", "DAX"), ("^STOXX50E", "Euro Stoxx 50"),
     ("^N225", "Nikkei"), ("^HSI", "Hang Seng"), ("^VIX", "VIX"),
     ("^TNX", "Tasso USA 10a"), ("EURUSD=X", "EUR/USD"), ("DX-Y.NYB", "Dollar Index"),
-    ("GC=F", "Oro"), ("CL=F", "Petrolio WTI"), ("BZ=F", "Brent"), ("NG=F", "Gas naturale"),
+    ("GC=F", "Oro"), ("CL=F", "Petrolio WTI"), ("BZ=F", "Brent"), ("NG=F", "Gas naturale"), ("SI=F", "Argento"),
 ]
 
 CRYPTO = ["bitcoin", "ethereum", "solana", "ripple", "binancecoin", "tether"]

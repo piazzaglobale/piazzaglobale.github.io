@@ -9,6 +9,8 @@ EMAIL_CONTATTO = "piazza.globale.buisness@gmail.com"   # indirizzo pubblico per 
 TITOLARE = "Piazza Globale Team"  # obbligatorio nella privacy policy
 # Canale Telegram pubblico (senza @). Lascia vuoto per nascondere i pulsanti "Seguici su Telegram".
 TELEGRAM = "piazzaglobale"
+# Newsletter gratuita su Buttondown (buttondown.com): nome utente dell'account. Vuoto = riquadro "Iscriviti" nascosto.
+NEWSLETTER = ""
 
 # --- Lingue ---
 # La prima è la principale (sta nella radice del sito), le altre in sottocartelle (/en/).

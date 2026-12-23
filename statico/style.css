@@ -583,3 +583,12 @@ main > .ad { margin: 0 0 20px; }
 }
 @media (forced-colors: active) { .phead h1, .trend .pos { color: CanvasText; background: none; } }
 @media print { .util, .top, .tape, .ticker, .ad, .share, .tgbox, .foot { display: none; } body { background: #fff; } }
+
+/* ---------- widget da incorporare e newsletter ---------- */
+.wg-in{display:grid;grid-template-columns:minmax(260px,1fr) 1fr;gap:18px;align-items:start}
+.wg-code textarea{width:100%;box-sizing:border-box;font:12px/1.5 ui-monospace,Consolas,monospace;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);resize:vertical}
+.wg-code .btn{margin-top:10px}
+.nl{flex-wrap:wrap}
+.nl-f{display:flex;gap:8px;flex:1 1 260px}
+.nl-f input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);font:inherit}
+@media (max-width:720px){.wg-in{grid-template-columns:1fr}}

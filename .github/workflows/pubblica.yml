@@ -91,10 +91,31 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Pubblica i video del giorno su TikTok
+      - name: Pubblica i video del giorno su TikTok, YouTube e Instagram
         env:
           BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
         run: python tiktok_buffer.py
+
+  # Avvisa Bing & co. (IndexNow): una volta al giorno tutte le pagine, a ogni nuovo briefing solo le nuove.
+  indexnow:
+    needs: pubblica
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Avvisa i motori di ricerca
+        env:
+          PRIMA: ${{ github.event.before }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && git cat-file -e "$PRIMA^{commit}" 2>/dev/null; then
+            python indexnow.py $(git diff --name-only --diff-filter=A "$PRIMA" "$GITHUB_SHA" -- briefing/) --nuove
+          else
+            python indexnow.py
+          fi
 
   # Quando arriva un nuovo briefing, a sito già aggiornato, ne pubblica il riassunto sul canale Telegram.
   telegram:

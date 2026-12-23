@@ -1,8 +1,8 @@
 """Video verticale "I mercati di oggi" (1080×1920, circa 20 secondi) per Reels, TikTok e YouTube Shorts.
 
 Si rigenera a ogni aggiornamento del sito: reel.mp4 + reel-didascalia.txt (testo e hashtag da incollare).
-Il video è senza audio di proposito: la musica si sceglie nell'app (TikTok/Instagram), dove i brani di tendenza
-aiutano la visibilità e sono già coperti dai diritti.
+Ogni video ha una colonna sonora originale creata da musica.py (niente diritti da pagare), con un effetto a ogni
+cambio di scena. Tonalità e giro di accordi cambiano da un video all'altro.
 
 Serve Pillow e imageio-ffmpeg (pip install pillow imageio-ffmpeg). Se mancano, il sito funziona lo stesso.
 I contenuti stanno lontani dai bordi in basso e a destra, dove TikTok e Instagram mettono pulsanti e didascalia.
@@ -10,6 +10,8 @@ I contenuti stanno lontani dai bordi in basso e a destra, dove TikTok e Instagra
 import os
 import re
 import subprocess
+import tempfile
+import zlib
 
 import immagini as I
 
@@ -218,9 +220,23 @@ def _monta(percorso, scene):
         print("  video saltato (pip install pillow imageio-ffmpeg)")
         return False
     totale = sum(s[0] for s in scene)
-    cmd = [FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS),
-           "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p",
-           "-movflags", "+faststart", percorso]
+    # colonna sonora originale: diversa per ogni video (dipende dal nome del file e dalla durata)
+    audio = os.path.join(tempfile.gettempdir(), "pg-audio-" + os.path.basename(percorso) + ".wav")
+    tagli, acc = [], 0.0
+    for durata, _ in scene[:-1]:
+        acc += durata
+        tagli.append(acc)
+    seme = zlib.crc32(f"{os.path.basename(percorso)}{totale:.2f}{len(scene)}".encode())
+    try:
+        import musica
+        con_audio = musica.crea(audio, totale, tagli, seme)
+    except Exception as ex:
+        print("  musica non creata, video senza audio:", ex)
+        con_audio = False
+    cmd = [FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-"]
+    if con_audio:
+        cmd += ["-i", audio, "-map", "0:v", "-map", "1:a", "-c:a", "aac", "-b:a", "160k", "-shortest"]
+    cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "22", "-pix_fmt", "yuv420p", "-movflags", "+faststart", percorso]
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE)
     inizio = 0.0
     for durata, disegna in scene:
@@ -237,7 +253,13 @@ def _monta(percorso, scene):
             proc.stdin.write(im.tobytes())
         inizio += durata
     proc.stdin.close()
-    return proc.wait() == 0
+    ok = proc.wait() == 0
+    if con_audio:
+        try:
+            os.remove(audio)
+        except OSError:
+            pass
+    return ok
 
 
 def didascalia(righe, notizie, sito, canale):

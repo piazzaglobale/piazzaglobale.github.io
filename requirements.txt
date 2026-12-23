@@ -2,3 +2,4 @@ ctranslate2>=4.5
 sentencepiece>=0.2
 pillow>=10
 imageio-ffmpeg>=0.5
+numpy>=1.24

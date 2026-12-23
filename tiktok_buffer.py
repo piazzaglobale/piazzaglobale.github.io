@@ -16,7 +16,7 @@ import urllib.error
 import urllib.request
 from zoneinfo import ZoneInfo
 
-from config_sito import URL_SITO
+from config_sito import TELEGRAM, URL_SITO
 
 ORG = "6b296d483ae4417e2010f336"        # organizzazione Buffer di Piazza Globale
 CANALE = "6b296d9901be4a856ca05c3a"     # TikTok @piazzaglobale_news (sempre presente)
@@ -105,6 +105,21 @@ def carica_video(chiave, url, nome):
     return a["id"]
 
 
+def adatta(testo, servizio):
+    """La didascalia nasce per TikTok: per YouTube e Instagram cambiano hashtag e link."""
+    if servizio == "youtube":
+        # su YouTube i link nella descrizione sono cliccabili e non esiste il "link in bio"
+        sito = URL_SITO.rstrip("/") + "/?utm_source=youtube"
+        tg = f"https://t.me/{TELEGRAM}" if TELEGRAM else ""
+        testo = testo.replace("link in bio o su Telegram", "su Telegram")
+        testo = testo.replace("Telegram: link in bio", f"Telegram: {tg}\n🌐 Grafici e notizie: {sito}" if tg else f"il sito: {sito}")
+        testo = testo.replace("link in bio", sito)
+        testo = testo.replace("#imparacontiktok", "#shorts")
+    elif servizio == "instagram":
+        testo = testo.replace("#imparacontiktok", "#reels")
+    return testo
+
+
 def extra(servizio, testo):
     """Impostazioni richieste da ogni social: YouTube vuole titolo e categoria, Instagram il tipo (Reel)."""
     if servizio == "youtube":
@@ -175,7 +190,7 @@ def main():
                     continue
                 if not asset:
                     asset = carica_video(chiave, f"{sito}{v['mp4']}?d={adesso:%Y%m%d%H%M}", f"{v['mp4'][:-4]}-{uscita:%Y%m%d}.mp4")
-                post = pubblica(chiave, testo, asset, quando, cid, serv)
+                post = pubblica(chiave, adatta(testo, serv), asset, quando, cid, serv)
                 fatti.setdefault(cid, set()).add((uscita.date(), prima))
                 print(f"{v['nome']}: «{prima}» programmato su {serv} ({post.get('dueAt') or 'subito'}).")
             except Exception as ex:

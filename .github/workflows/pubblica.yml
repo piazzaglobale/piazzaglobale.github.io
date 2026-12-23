@@ -75,6 +75,25 @@ jobs:
       - id: deployment
         uses: actions/deploy-pages@v4
 
+  # A sito aggiornato, verso le 12:30 e le 19:00 (ora italiana) pubblica su TikTok, tramite Buffer,
+  # lo spiegone e il reel del giorno. Ogni video una sola volta al giorno; senza BUFFER_API_KEY non fa nulla.
+  tiktok:
+    needs: pubblica
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    concurrency:
+      group: tiktok
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Pubblica i video del giorno su TikTok
+        env:
+          BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+        run: python tiktok_buffer.py
+
   # Quando arriva un nuovo briefing, a sito già aggiornato, ne pubblica il riassunto sul canale Telegram.
   telegram:
     needs: pubblica

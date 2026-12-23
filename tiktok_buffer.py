@@ -3,7 +3,7 @@
 Gira su GitHub Actions dopo ogni aggiornamento programmato del sito, quindi funziona anche a PC spento.
 Serve il segreto BUFFER_API_KEY (Buffer → Settings → API). Senza, lo script non fa nulla e non dà errore.
 
-Uso:  python tiktok_buffer.py            → pubblica se è l'ora giusta e il video di oggi non è già in Buffer
+Uso:  python tiktok_buffer.py            → programma su Buffer i video non ancora presenti (oggi e lo spiegone di domani)
       python tiktok_buffer.py --prova    → dice solo cosa farebbe, senza caricare né pubblicare
 """
 import datetime
@@ -25,12 +25,16 @@ except Exception:   # Windows senza tzdata: solo per le prove locali (ora solare
     ROMA = datetime.timezone(datetime.timedelta(hours=1))
 API, UPLOAD = "https://api.buffer.com", "https://uploads.buffer.com/uploads/url"
 
-# video, didascalia, ora di uscita, finestra in cui programmarlo, fino a quando recuperarlo se in ritardo
+# GitHub non garantisce i giri ogni 30 minuti (a volte passano ore): per questo lo spiegone di domani
+# viene programmato già oggi, e il reel ha una finestra ampia.
+# giorno: 0 = oggi, 1 = domani; da/fino: ore (italiane) in cui il giro può programmarlo; uscita: ora di pubblicazione
 VIDEO = [
     {"nome": "spiegone", "mp4": "spiegone.mp4", "txt": "spiegone-didascalia.txt",
-     "uscita": (12, 30), "da": (10, 0), "fino": (15, 0)},
+     "giorno": 0, "uscita": (12, 30), "da": (2, 0), "fino": (15, 0)},
+    {"nome": "spiegone di domani", "mp4": "spiegone-domani.mp4", "txt": "spiegone-domani-didascalia.txt",
+     "giorno": 1, "uscita": (12, 30), "da": (2, 0), "fino": (24, 0)},
     {"nome": "reel", "mp4": "reel.mp4", "txt": "reel-didascalia.txt",
-     "uscita": (19, 0), "da": (18, 0), "fino": (21, 0)},
+     "giorno": 0, "uscita": (19, 0), "da": (13, 0), "fino": (21, 0)},
 ]
 
 
@@ -56,21 +60,20 @@ def scarica_testo(url):
         return r.read().decode("utf-8").strip()
 
 
-def gia_fatti_oggi(chiave, oggi):
-    """Prime righe dei post TikTok di oggi già in Buffer (programmati, in uscita o usciti)."""
-    d = graphql('query { posts(first: 20, input: { organizationId: "%s", '
+def gia_in_buffer(chiave):
+    """Coppie (giorno di uscita, prima riga) dei post TikTok già in Buffer (programmati, in uscita o usciti)."""
+    d = graphql('query { posts(first: 30, input: { organizationId: "%s", '
                 'filter: { status: [scheduled, sending, sent], channelIds: ["%s"] }, '
                 'sort: [{ field: dueAt, direction: desc }] }) '
                 '{ edges { node { text dueAt createdAt } } } }' % (ORG, CANALE), chiave)
-    righe = set()
+    fatti = set()
     for e in d["posts"]["edges"]:
         n = e["node"]
-        for campo in ("dueAt", "createdAt"):
-            if n.get(campo):
-                quando = datetime.datetime.fromisoformat(n[campo].replace("Z", "+00:00")).astimezone(ROMA)
-                if quando.date() == oggi:
-                    righe.add((n.get("text") or "").split("\n")[0].strip())
-    return righe
+        campo = n.get("dueAt") or n.get("createdAt")
+        if campo:
+            quando = datetime.datetime.fromisoformat(campo.replace("Z", "+00:00")).astimezone(ROMA)
+            fatti.add((quando.date(), (n.get("text") or "").split("\n")[0].strip()))
+    return fatti
 
 
 def carica_video(chiave, url, nome):
@@ -111,34 +114,33 @@ def main():
     adesso = datetime.datetime.now(ROMA)
     oggi = adesso.date()
     sito = URL_SITO.rstrip("/") + "/"
-    fatti = None
+    mezzanotte = datetime.datetime.combine(oggi, datetime.time(0, 0), ROMA)
+    ore = lambda h_m, giorni=0: mezzanotte + datetime.timedelta(days=giorni, hours=h_m[0], minutes=h_m[1])
+    fatti = set()
     errori = 0
     if chiave and not prova:
         # a ogni giro controlla che chiave e collegamento funzionino, anche fuori orario (1 richiesta)
-        fatti = gia_fatti_oggi(chiave, oggi)
-        print("Collegamento a Buffer OK. Post TikTok di oggi già in Buffer:", sorted(fatti) or "nessuno")
+        fatti = gia_in_buffer(chiave)
+        print("Collegamento a Buffer OK. Post TikTok già in Buffer:",
+              sorted(f"{g} {t}" for g, t in fatti if g >= oggi) or "nessuno")
     for v in VIDEO:
-        da = adesso.replace(hour=v["da"][0], minute=v["da"][1], second=0, microsecond=0)
-        fino = adesso.replace(hour=v["fino"][0], minute=v["fino"][1], second=0, microsecond=0)
-        uscita = adesso.replace(hour=v["uscita"][0], minute=v["uscita"][1], second=0, microsecond=0)
-        if not da <= adesso < fino:
+        uscita = ore(v["uscita"], v["giorno"])
+        if not ore(v["da"]) <= adesso < ore(v["fino"]):
             print(f"{v['nome']}: non è l'ora ({adesso:%H:%M}), niente da fare.")
             continue
         try:
             testo = scarica_testo(sito + v["txt"])
             prima = testo.split("\n")[0].strip()
-            if prova:
-                print(f"{v['nome']}: pubblicherei «{prima}» alle {uscita:%H:%M}" if adesso < uscita - datetime.timedelta(minutes=5)
-                      else f"{v['nome']}: pubblicherei «{prima}» subito")
-                continue
-            if fatti is None:
-                fatti = gia_fatti_oggi(chiave, oggi)
-            if prima in fatti:
-                print(f"{v['nome']}: «{prima}» è già in Buffer per oggi.")
-                continue
-            asset = carica_video(chiave, f"{sito}{v['mp4']}?d={adesso:%Y%m%d%H%M}", f"{v['nome']}-{oggi}.mp4")
             quando = uscita if adesso < uscita - datetime.timedelta(minutes=5) else None
+            if prova:
+                print(f"{v['nome']}: pubblicherei «{prima}» " + (f"il {uscita:%d/%m alle %H:%M}" if quando else "subito"))
+                continue
+            if (uscita.date(), prima) in fatti:
+                print(f"{v['nome']}: «{prima}» è già in Buffer per il {uscita:%d/%m}.")
+                continue
+            asset = carica_video(chiave, f"{sito}{v['mp4']}?d={adesso:%Y%m%d%H%M}", f"{v['mp4'][:-4]}-{uscita:%Y%m%d}.mp4")
             post = pubblica(chiave, testo, asset, quando)
+            fatti.add((uscita.date(), prima))
             print(f"{v['nome']}: «{prima}» programmato su TikTok ({post.get('dueAt') or 'subito'}).")
         except Exception as ex:
             errori += 1

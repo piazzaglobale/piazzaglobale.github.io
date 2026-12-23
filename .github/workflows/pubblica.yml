@@ -4,7 +4,10 @@ name: Aggiorna e pubblica il sito
 
 on:
   schedule:
-    - cron: "*/30 * * * *"   # ogni 30 minuti (GitHub può ritardare di qualche minuto)
+    - cron: "*/30 * * * *"   # ogni 30 minuti (GitHub può ritardare, a volte anche di ore)
+    # giri in più per la pubblicazione TikTok (ore UTC: 07:17 e 09:47 per lo spiegone, 14:17 e 16:47 per il reel)
+    - cron: "17 7,14 * * *"
+    - cron: "47 9,16 * * *"
   push:
     branches: [main]          # anche a ogni modifica (es. nuovo briefing)
   workflow_dispatch:          # pulsante "Run workflow" manuale

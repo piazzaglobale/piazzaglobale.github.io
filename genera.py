@@ -1014,6 +1014,11 @@ def immagini_social(quot, fg, sintesi=""):
         nome = spiegoni.crea_del_giorno(OUT, ADESSO.date(), sito, C.TELEGRAM)
         if nome:
             fatti += [f"spiegone.mp4 ({nome})", "spiegone-didascalia.txt"]
+        # anche quello di domani, così tiktok_buffer.py può programmarlo in anticipo
+        domani = spiegoni.crea_del_giorno(OUT, ADESSO.date() + timedelta(days=1), sito, C.TELEGRAM,
+                                          "spiegone-domani")
+        if domani:
+            fatti += [f"spiegone-domani.mp4 ({domani})"]
     except Exception as ex:
         print("  spiegone non generato:", ex)
     # logo per i profili social, scaricabile dal sito

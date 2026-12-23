@@ -136,10 +136,10 @@ def del_giorno(giorno):
     return next(s for s in SPIEGONI if s["nome"] == nome)
 
 
-def crea_del_giorno(cartella, giorno, sito, canale):
-    """Usato da genera.py: spiegone.mp4 + spiegone-didascalia.txt con lo spiegone di quel giorno."""
+def crea_del_giorno(cartella, giorno, sito, canale, nome_file="spiegone"):
+    """Usato da genera.py: <nome_file>.mp4 + <nome_file>-didascalia.txt con lo spiegone di quel giorno."""
     s = del_giorno(giorno)
-    mp4, txt = os.path.join(cartella, "spiegone.mp4"), os.path.join(cartella, "spiegone-didascalia.txt")
+    mp4, txt = os.path.join(cartella, nome_file + ".mp4"), os.path.join(cartella, nome_file + "-didascalia.txt")
     if not video.spiegone(mp4, s["tema"], s["domanda"], s["punti"], sito, canale):
         return None
     with open(txt, "w", encoding="utf-8") as f:

@@ -194,6 +194,9 @@ def main():
                 fatti.setdefault(cid, set()).add((uscita.date(), prima))
                 print(f"{v['nome']}: «{prima}» programmato su {serv} ({post.get('dueAt') or 'subito'}).")
             except Exception as ex:
+                if "maximum number of posts" in str(ex):   # limite giornaliero del social (YouTube: 1): non è un guasto
+                    print(f"{v['nome']} su {serv}: limite giornaliero raggiunto, salto.")
+                    continue
                 errori += 1
                 print(f"{v['nome']} su {serv}: ERRORE {ex}")
     if errori:

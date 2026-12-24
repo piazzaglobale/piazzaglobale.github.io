@@ -13,7 +13,7 @@ TELEGRAM = "piazzaglobale"
 NEWSLETTER = ""
 # Contatore di visite GoatCounter (goatcounter.com, gratuito e senza cookie): il codice scelto all'iscrizione,
 # es. "piazzaglobale" se l'indirizzo è piazzaglobale.goatcounter.com. Vuoto = nessun contatore.
-GOATCOUNTER = ""
+GOATCOUNTER = "piazzaglobale"
 
 # --- Lingue ---
 # La prima è la principale (sta nella radice del sito), le altre in sottocartelle (/en/).

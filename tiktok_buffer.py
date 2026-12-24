@@ -14,6 +14,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+import zlib
 from zoneinfo import ZoneInfo
 
 from config_sito import TELEGRAM, URL_SITO
@@ -120,17 +121,54 @@ def adatta(testo, servizio):
     return testo
 
 
-def extra(servizio, testo):
+# Per i Reel: prima le canzoni di tendenza; se Instagram non ne offre, una di queste ricerche (cambia ogni giorno).
+RICERCHE = ("money trap instrumental", "lofi beat", "phonk instrumental", "hip hop instrumental", "upbeat instrumental")
+
+
+def canzone(chiave, canale, seme):
+    """Un brano della libreria musicale di Instagram, o None: in quel caso resta la musica originale del video.
+
+    Solo brani di tipo "music": gli "originalSound" sono audio di altri utenti, spesso con voci o pubblicità."""
+    campi = ("{ __typename ... on SearchInstagramAudioSuccess "
+             "{ audio { id title type duration displayArtist creatorUsername } } }")
+    n = zlib.crc32(seme.encode())
+    tentativi = ['trendingInstagramAudio(input: { channelId: "%s", audioType: music })' % canale]
+    for i in range(len(RICERCHE)):
+        tentativi.append('searchInstagramAudio(input: { channelId: "%s", audioType: music, query: %s })'
+                         % (canale, json.dumps(RICERCHE[(n + i) % len(RICERCHE)])))
+    for t in tentativi:
+        try:
+            r = graphql("query { r: %s %s }" % (t, campi), chiave)["r"]
+        except Exception as ex:
+            print("Canzoni Instagram: ricerca non riuscita:", ex)
+            continue
+        if r["__typename"] != "SearchInstagramAudioSuccess":
+            print("Canzoni Instagram: il canale va ricollegato a Buffer tramite Facebook.")
+            return None
+        brani = [b for b in r["audio"] if b["type"] == "music" and b["duration"] >= 25000]
+        if not t.startswith("trending"):   # nelle ricerche meglio gli strumentali: niente testi a sorpresa
+            brani = [b for b in brani if "instrumental" in b["title"].lower()]
+        if brani:
+            return brani[(n // 7) % len(brani)]
+    return None
+
+
+def extra(servizio, testo, brano=None):
     """Impostazioni richieste da ogni social: YouTube vuole titolo e categoria, Instagram il tipo (Reel)."""
     if servizio == "youtube":
         titolo = testo.split("\n")[0].strip()[:95] + " #shorts"
         return ', metadata: { youtube: { type: short, title: %s, categoryId: "27", madeForKids: false } }' % json.dumps(titolo)
     if servizio == "instagram":
-        return ', metadata: { instagram: { type: reel, shouldShareToFeed: true } }'
+        audio = ""
+        if brano:   # la canzone sostituisce la nostra musica: due basi insieme si coprirebbero
+            audio = (', audio: { audioId: %s, title: %s, type: music, duration: %d, displayArtist: %s, '
+                     'audioVolume: 100, videoVolume: 0 }' % (json.dumps(brano["id"]), json.dumps(brano["title"]),
+                                                              brano["duration"], json.dumps(brano.get("displayArtist"))))
+        return ', metadata: { instagram: { type: reel, shouldShareToFeed: true%s } }' % audio
     return ""
 
 
-def pubblica(chiave, testo, asset, uscita, canale=CANALE, servizio="tiktok"):
+def pubblica(chiave, testo, asset, uscita, canale=CANALE, servizio="tiktok", brano=None):
     if uscita:
         tempi = 'mode: customScheduled, dueAt: %s' % json.dumps(uscita.astimezone(datetime.timezone.utc).isoformat())
     else:
@@ -138,7 +176,7 @@ def pubblica(chiave, testo, asset, uscita, canale=CANALE, servizio="tiktok"):
     d = graphql('mutation { createPost(input: { text: %s, channelId: "%s", schedulingType: automatic, %s, '
                 'assets: [{ video: { id: "%s" } }]%s }) '
                 '{ ... on PostActionSuccess { post { id dueAt } } ... on MutationError { message } } }'
-                % (json.dumps(testo), canale, tempi, asset, extra(servizio, testo)), chiave)
+                % (json.dumps(testo), canale, tempi, asset, extra(servizio, testo, brano)), chiave)
     r = d["createPost"]
     if "post" not in r:
         raise RuntimeError("Buffer ha rifiutato il post: " + r.get("message", str(r)))
@@ -166,6 +204,9 @@ def main():
             fatti[cid] = gia_in_buffer(chiave, cid)
             print(f"Collegamento a Buffer OK ({serv} {nome}). Già in Buffer:",
                   sorted(f"{g} {t}" for g, t in fatti[cid] if g >= oggi) or "nessuno")
+            if serv == "instagram":   # controllo a ogni giro che la ricerca delle canzoni funzioni
+                b = canzone(chiave, cid, str(oggi))
+                print("Canzoni Instagram:", f"OK, per esempio «{b['title']}» di {b.get('displayArtist')}" if b else "nessuna")
     for v in VIDEO:
         uscita = ore(v["uscita"], v["giorno"])
         if not ore(v["da"]) <= adesso < ore(v["fino"]):
@@ -190,7 +231,18 @@ def main():
                     continue
                 if not asset:
                     asset = carica_video(chiave, f"{sito}{v['mp4']}?d={adesso:%Y%m%d%H%M}", f"{v['mp4'][:-4]}-{uscita:%Y%m%d}.mp4")
-                post = pubblica(chiave, adatta(testo, serv), asset, quando, cid, serv)
+                brano = canzone(chiave, cid, f"{uscita.date()}{prima}") if serv == "instagram" else None
+                try:
+                    post = pubblica(chiave, adatta(testo, serv), asset, quando, cid, serv, brano)
+                except RuntimeError as ex:
+                    # solo se Buffer ha rifiutato il post (non per errori di rete: rischierei un doppione)
+                    if not brano or not (str(ex).startswith("Buffer") or "HTTP 400" in str(ex)) or "maximum number of posts" in str(ex):
+                        raise
+                    print(f"{v['nome']}: canzone non accettata ({ex}), uso la musica originale.")
+                    brano = None
+                    post = pubblica(chiave, adatta(testo, serv), asset, quando, cid, serv)
+                if brano:
+                    print(f"{v['nome']}: canzone «{brano['title']}» di {brano.get('displayArtist')}.")
                 fatti.setdefault(cid, set()).add((uscita.date(), prima))
                 print(f"{v['nome']}: «{prima}» programmato su {serv} ({post.get('dueAt') or 'subito'}).")
             except Exception as ex:

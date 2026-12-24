@@ -1,4 +1,4 @@
-"""Video verticale "I mercati di oggi" (1080×1920, circa 20 secondi) per Reels, TikTok e YouTube Shorts.
+"""Video verticale "I mercati di oggi" (1080×1920, circa 15 secondi) per Reels, TikTok e YouTube Shorts.
 
 Si rigenera a ogni aggiornamento del sito: reel.mp4 + reel-didascalia.txt (testo e hashtag da incollare).
 Ogni video ha una colonna sonora originale creata da musica.py (niente diritti da pagare), con un effetto a ogni
@@ -63,8 +63,19 @@ def _barra(d, t, durata):
     d.rectangle((X0, 60, X0 + (X1 - X0) * min(1, t / durata), 66), fill=I.ACCENTO)
 
 
-def notizie_da_sintesi(sintesi, quante=3):
-    """Punti dell'"In 30 secondi" del briefing, senza markdown."""
+def _accorcia(r, limite):
+    """Frase breve da leggere al volo: senza parentesi, tagliata alla fine di una proposizione se si può."""
+    r = re.sub(r"\s*\([^)]*\)", "", r).strip()
+    if len(r) <= limite:
+        return r
+    tagli = [m.start() for m in re.finditer(r"[;:.,](?=\s)", r) if 45 <= m.start() <= limite]
+    if tagli and r[:tagli[-1]].count("\"") % 2 == 0:
+        return r[:tagli[-1]]
+    return r[:limite - 1].rsplit(" ", 1)[0].rstrip(",;:") + "…"
+
+
+def notizie_da_sintesi(sintesi, quante=3, limite=0):
+    """Punti dell'"In 30 secondi" del briefing, senza markdown. Con limite: versione corta per i video."""
     out = []
     for r in sintesi.splitlines():
         r = r.strip()
@@ -73,7 +84,9 @@ def notizie_da_sintesi(sintesi, quante=3):
         r = re.sub(r"^([-*•]|\d+[.)])\s+", "", r)
         r = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", r)
         r = re.sub(r"[*_`#]", "", r).strip()
-        if len(r) > 150:
+        if limite:
+            r = _accorcia(r, limite)
+        elif len(r) > 150:
             r = r[:147].rsplit(" ", 1)[0] + "…"
         if r:
             out.append(r)
@@ -81,17 +94,34 @@ def notizie_da_sintesi(sintesi, quante=3):
 
 
 # ---------------------------------------------------------------- le scene
-def scena_apertura(d, t, quando):
-    a = _ease(t / 0.6)
-    I._logo(d, W // 2 - 60, 470 - int(40 * (1 - a)), 60)
-    f = I.font(92, True)
-    righe = _a_capo(d, "Cosa è successo oggi sui mercati?", f, X1 - X0)
+def _gancio(d, y, testo, dim):
+    """Frase d'apertura grande, tutta visibile dal primo fotogramma: i numeri sono in colore."""
+    f = I.font(dim, True)
+    righe = _a_capo(d, testo, f, X1 - X0)
+    spazio = d.textlength(" ", font=f)
     for i, r in enumerate(righe):
-        ai = _ease((t - 0.25 - i * 0.15) / 0.5)
-        _centro(d, 680 + i * 112 + int(30 * (1 - ai)), r, f, _mix(I.BIANCO, ai))
-    y = 680 + len(righe) * 112 + 40
-    _centro(d, y, quando, I.font(40), _mix(I.GRIGIO, _ease((t - 0.8) / 0.5)))
-    _centro(d, y + 90, "in 20 secondi", I.font(44, True), _mix(I.ACCENTO, _ease((t - 1.1) / 0.5)))
+        x = (W - d.textlength(r, font=f)) / 2
+        for parola in r.split():
+            d.text((x, y + i * int(dim * 1.2)), parola, font=f, fill=I.ACCENTO if re.search(r"\d", parola) else I.BIANCO)
+            x += d.textlength(parola, font=f) + spazio
+    return y + len(righe) * int(dim * 1.2)
+
+
+def scena_apertura(d, t, quando, righe):
+    """Parte dal movimento più forte del giorno: chi scorre deve capire subito cosa è successo."""
+    _testata(d)
+    r = max((x for x in righe if x["var"] is not None), key=lambda x: abs(x["var"]), default=None)
+    if not r:
+        _gancio(d, 640, "Cosa è successo oggi sui mercati?", 104)
+        return
+    col = I.SU if r["var"] >= 0.005 else I.GIU if r["var"] <= -0.005 else I.PIATTO
+    _centro(d, 480, r["nome"], I.font(110, True), I.BIANCO)
+    dim = 190 + int(14 * _ease(t / 0.5))
+    while d.textlength(r["var_txt"], font=I.font(dim, True)) > X1 - X0:
+        dim -= 6
+    _centro(d, 630, r["var_txt"], I.font(dim, True), col)
+    _centro(d, 900, "Cosa è successo oggi?", I.font(72, True), I.BIANCO)
+    _centro(d, 1010, quando, I.font(40), I.GRIGIO)
 
 
 def scena_mercati(d, t, righe, fg):
@@ -100,7 +130,7 @@ def scena_mercati(d, t, righe, fg):
     passo, y0, dim = 104, 400, 50
     f_n, f_v = I.font(dim, True), I.font(dim)
     for i, r in enumerate(righe):
-        a = _ease((t - 0.3 - i * 0.32) / 0.45)
+        a = _ease((t - 0.1 - i * 0.12) / 0.35)
         if a <= 0:
             continue
         dx = int(80 * (1 - a))
@@ -116,7 +146,7 @@ def scena_mercati(d, t, righe, fg):
         if a > 0.6:
             I._freccia(d, X1 + dx - w - dim * 0.95, y + dim * 0.24, dim * 0.72, r["var"])
     if fg:
-        a = _ease((t - 0.4 - len(righe) * 0.32) / 0.5)
+        a = _ease((t - 0.2 - len(righe) * 0.12) / 0.4)
         y = y0 + len(righe) * passo + 10
         d.text((X0, y), f"Crypto Fear & Greed: {fg[0]} · {fg[1]}", font=I.font(42, True), fill=_mix(I.BIANCO, a))
 
@@ -124,31 +154,31 @@ def scena_mercati(d, t, righe, fg):
 def scena_notizie(d, t, notizie):
     _testata(d)
     d.text((X0, 250), "LE NOTIZIE DEL GIORNO", font=I.font(60, True), fill=I.ACCENTO)
-    f = I.font(46)
+    f = I.font(56, True)
     y = 400
     for i, n in enumerate(notizie):
-        a = _ease((t - 0.3 - i * 1.6) / 0.5)
+        a = _ease((t - 0.1 - i * 2.3) / 0.4)
         righe = _a_capo(d, n, f, X1 - X0 - 60)
-        alto = 40 + len(righe) * 60
+        alto = 44 + len(righe) * 72
         if a > 0:
             dy = int(50 * (1 - a))
             d.rounded_rectangle((X0, y + dy, X1, y + dy + alto), radius=22, fill=_mix(I.FONDO_2, a))
             d.rectangle((X0, y + dy + 14, X0 + 6, y + dy + alto - 14), fill=_mix(I.ACCENTO, a))
             for j, r in enumerate(righe):
-                d.text((X0 + 36, y + dy + 20 + j * 60), r, font=f, fill=_mix(I.BIANCO, a))
+                d.text((X0 + 36, y + dy + 20 + j * 72), r, font=f, fill=_mix(I.BIANCO, a))
         y += alto + 34
 
 
-def scena_finale(d, t, sito, canale):
+def scena_finale(d, t, sito, canale, invito=("Il briefing dei mercati, gratis,", "3 volte al giorno.")):
     a = _ease(t / 0.5)
     I._logo(d, W // 2 - 60, 430, 60)
     _centro(d, 620, "Segui Piazza Globale", I.font(76, True), _mix(I.BIANCO, a))
-    for i, r in enumerate(["Il briefing dei mercati, gratis,", "3 volte al giorno."]):
-        _centro(d, 740 + i * 62, r, I.font(46), _mix(I.GRIGIO, _ease((t - 0.3) / 0.5)))
+    for i, r in enumerate(invito):
+        _centro(d, 740 + i * 62, r, I.font(46), _mix(I.GRIGIO, _ease(t / 0.3)))
     pulsa = 1 + 0.04 * abs(((t * 1.6) % 2) - 1)   # pulsante che "respira"
     voci = ([f"Telegram: t.me/{canale}"] if canale else []) + [sito]
     for i, v in enumerate(voci):
-        ai = _ease((t - 0.6 - i * 0.3) / 0.5)
+        ai = _ease((t - 0.1 - i * 0.15) / 0.3)
         f = I.font(int(44 * (pulsa if i == 0 else 1)), True)
         lw = d.textlength(v, font=f)
         y = 960 + i * 140
@@ -158,20 +188,15 @@ def scena_finale(d, t, sito, canale):
 
 
 # ---------------------------------------------------------------- "spiegoni": video sempre validi, da programmare
-def scena_domanda(d, t, tema, domanda):
+def scena_gancio(d, t, tema, gancio):
     _testata(d)
-    a = _ease(t / 0.5)
-    _centro(d, 560, tema.upper(), I.font(46, True), _mix(I.ACCENTO, a))
-    f = I.font(96, True)
-    righe = _a_capo(d, domanda, f, X1 - X0)
-    for i, r in enumerate(righe):
-        ai = _ease((t - 0.2 - i * 0.15) / 0.5)
-        _centro(d, 660 + i * 116 + int(30 * (1 - ai)), r, f, _mix(I.BIANCO, ai))
-    y = 660 + len(righe) * 116 + 50
-    _centro(d, y, "Te lo spiego in 20 secondi", I.font(44, True), _mix(I.GRIGIO, _ease((t - 0.9) / 0.5)))
+    _centro(d, 470, tema.upper(), I.font(46, True), I.ACCENTO)
+    y = _gancio(d, 570, gancio, 108) + 40
+    lungo = int(320 * _ease(t / 1.2))   # riga che si allarga: c'è movimento da subito, il testo resta leggibile
+    d.rectangle((W // 2 - lungo, y, W // 2 + lungo, y + 8), fill=I.ACCENTO)
 
 
-def scena_punto(d, t, tema, n, totale, testo):
+def scena_punto(d, t, tema, n, totale, testo, nota=""):
     _testata(d)
     d.text((X0, 250), tema.upper(), font=I.font(52, True), fill=I.ACCENTO)
     a = _ease(t / 0.45)
@@ -182,36 +207,45 @@ def scena_punto(d, t, tema, n, totale, testo):
     fn = I.font(80, True)
     d.text((cx - d.textlength(num, font=fn) / 2, cy - 52), num, font=fn, fill=_mix(I.BIANCO, a))
     _centro(d, 710, f"{n} di {totale}", I.font(34), _mix(I.GRIGIO, a))
-    f = I.font(66, True)
+    f = I.font(84, True)
     righe = _a_capo(d, testo, f, X1 - X0)
     y0 = 820
     for i, rr in enumerate(righe):
-        ai = _ease((t - 0.15 - i * 0.12) / 0.45)
-        _centro(d, y0 + i * 84 + int(26 * (1 - ai)), rr, f, _mix(I.BIANCO, ai))
+        ai = _ease((t - i * 0.08) / 0.3)
+        _centro(d, y0 + i * 104 + int(26 * (1 - ai)), rr, f, _mix(I.BIANCO, ai))
+    if nota:
+        _centro(d, 1330, nota, I.font(34), _mix(I.GRIGIO, a))
 
 
 def scena_finale_spiegone(d, t, sito, canale):
-    scena_finale(d, t, sito, canale)
-    _centro(d, 1300, "Informazione, non consulenza finanziaria", I.font(32), _mix(I.GRIGIO, _ease((t - 1) / 0.5)))
+    scena_finale(d, t, sito, canale, ["La guida completa è sul sito."])
+    _centro(d, 1300, "Informazione, non consulenza finanziaria", I.font(32), I.GRIGIO)
 
 
-def spiegone(percorso, tema, domanda, punti, sito, canale):
-    """Video sempre valido: domanda, 3-4 punti, invito a seguire. Durata circa 18-22 secondi."""
-    scene = [(2.8, lambda d, t: scena_domanda(d, t, tema, domanda))]
+def poster(percorso, tema, gancio):
+    """Copertina del video (la scena d'apertura), per la pagina della guida."""
+    im = I.Image.new("RGB", (W, H), I.FONDO)
+    scena_gancio(I.ImageDraw.Draw(im), 9, tema, gancio)
+    im.resize((540, 960)).save(percorso, quality=85)
+
+
+def spiegone(percorso, tema, gancio, punti, sito, canale, nota=""):
+    """Video sempre valido: frase d'apertura forte, 3 punti brevi, invito a seguire. Durata 12-15 secondi."""
+    scene = [(1.2 + len(gancio) * 0.02, lambda d, t: scena_gancio(d, t, tema, gancio))]
     for i, p in enumerate(punti, 1):
-        durata = 2.6 + len(p) * 0.022   # più testo, più tempo per leggerlo
-        scene.append((durata, lambda d, t, i=i, p=p: scena_punto(d, t, tema, i, len(punti), p)))
-    scene.append((3.4, lambda d, t: scena_finale_spiegone(d, t, sito, canale)))
+        durata = 1.5 + len(p) * 0.036   # più testo, più tempo per leggerlo
+        scene.append((durata, lambda d, t, i=i, p=p: scena_punto(d, t, tema, i, len(punti), p, nota)))
+    scene.append((1.9, lambda d, t: scena_finale_spiegone(d, t, sito, canale)))
     return _monta(percorso, scene)
 
 
 # ---------------------------------------------------------------- montaggio
 def crea(percorso, righe, fg, quando, notizie, sito, canale):
-    scene = [(2.6, lambda d, t: scena_apertura(d, t, quando)),
-             (0.9 + len(righe) * 0.32 + 2.6, lambda d, t: scena_mercati(d, t, righe, fg))]
+    scene = [(1.9, lambda d, t: scena_apertura(d, t, quando, righe)),
+             (len(righe) * 0.12 + 2.9, lambda d, t: scena_mercati(d, t, righe, fg))]
     if notizie:
-        scene.append((0.8 + len(notizie) * 1.6 + 2.0, lambda d, t: scena_notizie(d, t, notizie)))
-    scene.append((3.4, lambda d, t: scena_finale(d, t, sito, canale)))
+        scene.append((len(notizie) * 2.3 + 1.0, lambda d, t: scena_notizie(d, t, notizie)))
+    scene.append((1.9, lambda d, t: scena_finale(d, t, sito, canale)))
     return _monta(percorso, scene)
 
 
@@ -247,7 +281,8 @@ def _monta(percorso, scene):
             d = I.ImageDraw.Draw(im)
             disegna(d, t)
             _barra(d, inizio + t, totale)
-            sfuma = min(1.0, t / 0.2, (durata - t) / 0.2)   # breve dissolvenza tra una scena e l'altra
+            # breve dissolvenza tra una scena e l'altra; mai sul primo fotogramma, che è quello che ferma chi scorre
+            sfuma = min(1.0, t / 0.12 if inizio else 1.0, (durata - t) / 0.12)
             if sfuma < 1:
                 im = I.Image.blend(I.Image.new("RGB", (W, H), I.FONDO), im, max(0.0, sfuma))
             proc.stdin.write(im.tobytes())
@@ -271,7 +306,7 @@ def didascalia(righe, notizie, sito, canale):
         r = trova(nome)
         if r:
             pezzi.append(f'{nome} {r["var_txt"]}')
-    testo = "I mercati di oggi in 20 secondi 📊\n"
+    testo = "I mercati di oggi in 15 secondi 📊\n"
     if pezzi:
         testo += " · ".join(pezzi) + "\n"
     if notizie:

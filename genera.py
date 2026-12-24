@@ -16,6 +16,7 @@ from datetime import datetime, timedelta, timezone
 
 import analisi
 import config_sito as C
+import guide as GD
 import immagini
 import video
 import raccolta
@@ -667,7 +668,9 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
     ads = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(C.ADSENSE_CLIENT)}" '
            f'crossorigin="anonymous"></script>') if C.ADSENSE_CLIENT else ""
     voci = "".join(f'<a href="{rel(cur, percorso(L, k))}"{" class=on aria-current=page" if k == attiva else ""}>{t["nav"][k]}</a>'
-                   for k in ("home", "mercati", "oggi", "notizie", "briefing", "chi"))
+                   for k in ("home", "mercati", "oggi", "notizie", "briefing", "guide", "chi") if k in t["nav"])
+    conta = (f'<script data-goatcounter="https://{e(C.GOATCOUNTER)}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>'
+             if getattr(C, "GOATCOUNTER", "") else "")
     # anteprima dei link condivisi (immagine rigenerata a ogni aggiornamento, ?v= per evitare copie vecchie)
     og_img = f'{url}{"og.png" if L == "it" else "og-en.png"}?v={ADESSO.strftime("%Y%m%d%H%M")}'
     lingue = "".join(
@@ -718,13 +721,14 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
   <div class="wrap">
     <div class="foot-grid">
       <div><a class="logo" href="{rel(cur, percorso(L, "home"))}"><span class="logo-m" aria-hidden="true"></span><span>{e(C.NOME_SITO)}</span></a><p>{e(t["descrizione"])}</p></div>
-      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{"<br>" + tg_link("", "Telegram") if C.TELEGRAM else ""}<br><a href="{rel(cur, percorso(L, "widget"))}">{"Widget gratuito per il tuo sito" if L == "it" else "Free widget for your site"}</a><br><a href="{rel(cur, TX.CARTELLA[L] + "feed.xml")}">RSS</a></p></div>
+      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{f'<br><a href="{rel(cur, percorso(L, "guide"))}">Guide</a>' if L == "it" else ""}{"<br>" + tg_link("", "Telegram") if C.TELEGRAM else ""}<br><a href="{rel(cur, percorso(L, "widget"))}">{"Widget gratuito per il tuo sito" if L == "it" else "Free widget for your site"}</a><br><a href="{rel(cur, TX.CARTELLA[L] + "feed.xml")}">RSS</a></p></div>
       <div><strong>{t["legali_l"]}</strong><p><a href="{rel(cur, percorso(L, "chi"))}">{t["chi_l"]}</a><br><a href="{rel(cur, percorso(L, "legali"))}">{t["legali_l"]}</a><br><a href="{rel(cur, percorso(L, "privacy"))}">{t["privacy_l"]}</a></p></div>
       <div><strong>{t["foot_fonti"]}</strong><p>{t["fonti_txt"]} · Crypto: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Fear &amp; Greed: <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a> · Charts: <a href="https://www.tradingview.com" target="_blank" rel="noopener">TradingView</a> · <a href="https://www.gdeltproject.org" target="_blank" rel="noopener">GDELT</a> · Translation: <a href="https://www.argosopentech.com" target="_blank" rel="noopener">Argos Translate</a></p></div>
     </div>
     <p class="disc">{t["disc"]}</p>
   </div>
 </footer>
+{conta}
 </body>
 </html>
 """
@@ -784,6 +788,12 @@ def intestazione(titolo, sotto, destra=""):
     return f'<div class="phead"><div><h1>{titolo}</h1><p class="sub">{sotto}</p></div>{destra}</div>'
 
 
+def guide_del_giorno(quante=3):
+    """Tre guide in home, diverse ogni giorno."""
+    n = ADESSO.toordinal() * quante
+    return [GD.GUIDE[(n + i) % len(GD.GUIDE)]["nome"] for i in range(quante)]
+
+
 def home(L, eventi, monete, fg, brief):
     t = TX.T[L]
     cur = percorso(L, "home")
@@ -829,6 +839,7 @@ def home(L, eventi, monete, fg, brief):
       {blocco_top}
       {in30}
       {box_telegram(L)}
+      {box_guide(cur, guide_del_giorno()) if L == "it" else ""}
       {annuncio("centro", L)}
       {riquadro(t["flusso"], '<div class="ff">' + "".join(riga_ff(n, L) for n in flusso) + '</div>', (rel(cur, percorso(L, "notizie")), t["vedi_tutto"]), t["flusso_sub"])}
       {riquadro(t["mercati_t"], panoramica(L, 430), vai_mercati, t["mercati_sub"])}
@@ -1073,6 +1084,13 @@ def pagina_oggi(L, spec, quot, eventi):
     faq = "".join(f"<h3>{e(d)}</h3><p>{e(r)}</p>" for d, r in s["faq"])
     notizie = (riquadro(t["oggi_notizie"].format(n=e(s["nome"])), '<div class="ff">' + "".join(riga_ff(n, L) for n in collegate) + '</div>',
                         (rel(cur, percorso(L, "notizie")), t["vedi_tutto"])) if collegate else "")
+    guida = ""
+    if L == "it":   # la guida sullo stesso tema (se c'è) più quelle collegate
+        g = GD.PER_OGGI.get(spec["k"])
+        nomi = [g["nome"]] + g["collegate"][:2] if g else {"dax": ["ftse-mib", "etf", "tassi-bce"], "dow": ["wall-street", "etf", "dividendo"],
+                "nasdaq": ["wall-street", "etf", "euro-dollaro"], "argento": ["oro", "inflazione", "euro-dollaro"],
+                "gas": ["petrolio", "inflazione", "euro-dollaro"]}.get(spec["k"], ["bitcoin", "etf", "interesse-composto"])
+        guida = box_guide(cur, nomi, "Per capire meglio")
     corpo = f"""<main class="wrap">
   <p class="crumb"><a href="{rel(cur, percorso(L, "home"))}">{t["home"]}</a> / <a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a></p>
   {intestazione(e(s["h1"]), agg)}
@@ -1085,6 +1103,7 @@ def pagina_oggi(L, spec, quot, eventi):
       {notizie}
       {box_telegram(L)}
       {riquadro(t["oggi_faq"], f'<div class="doc">{faq}</div>')}
+      {guida}
       {annuncio("basso", L)}
     </div>
     <aside class="side">
@@ -1141,7 +1160,7 @@ def immagini_social(quot, fg, sintesi=""):
         print("  immagini social non generate:", ex)
     # video verticale per Reels / TikTok / Shorts, con la didascalia pronta da incollare
     try:
-        notizie = video.notizie_da_sintesi(sintesi)
+        notizie = video.notizie_da_sintesi(sintesi, 2, 110)
         if righe["it"] and video.crea(os.path.join(OUT, "reel.mp4"), righe["it"], fgd.get("it"), quando["it"],
                                       notizie, sito, C.TELEGRAM):
             with open(os.path.join(OUT, "reel-didascalia.txt"), "w", encoding="utf-8") as f:
@@ -1171,6 +1190,127 @@ def immagini_social(quot, fg, sintesi=""):
         fatti += ["logo-profilo.png", "logo-orizzontale.png", "copertina-reel.png"]
     except Exception as ex:
         print("  logo non generato:", ex)
+    return fatti
+
+
+# ================================================================ guide (solo in italiano, testi in guide.py)
+def url_guida(g):
+    return "guide/" + g["file"]
+
+
+def calcolatore(tipo, quot):
+    """Piccoli calcolatori delle guide: i conti li fa piazza.js nel browser."""
+    cambio = (quot.get("yahoo:EURUSD=X") or (None,))[0]
+    oro = (quot.get("yahoo:GC=F") or (None,))[0]
+    campi = {
+        "composto": ("Calcola l'interesse composto", [("c", "Capitale iniziale (€)", 1000, 100), ("m", "Versamento al mese (€)", 100, 10),
+                                                       ("t", "Rendimento annuo (%)", 5, 0.1), ("a", "Anni", 20, 1)],
+                     "Esempio teorico con rendimento costante, prima di tasse, costi e inflazione. Nessun rendimento reale è garantito."),
+        "inflazione": ("Quanto valore perdono i tuoi soldi", [("c", "Somma ferma (€)", 10000, 100), ("t", "Inflazione annua (%)", 2, 0.1),
+                                                            ("a", "Anni", 10, 1)],
+                       "Calcolo con inflazione costante e soldi che non rendono nulla."),
+        "cambio": ("Convertitore euro/dollaro", [("c", "Importo", 100, 1), ("x", "Cambio EUR/USD", round(cambio or 1.10, 4), 0.0001)],
+                   "Cambio " + ("aggiornato ogni 30 minuti" if cambio else "di esempio") + ": puoi modificarlo. Banche e carte aggiungono un margine."),
+        "grammo": ("Quanto vale l'oro al grammo", [("g", "Grammi", 10, 1), ("k", "Carati (24 = puro)", 18, 1),
+                                                 ("o", "Oro ($ per oncia)", round(oro or 3000, 2), 1),
+                                                 ("x", "Cambio EUR/USD", round(cambio or 1.10, 4), 0.0001)],
+                   "Valore teorico del metallo" + (" con le ultime quotazioni" if oro and cambio else ", quotazioni di esempio")
+                   + ". Un compro oro paga meno, perché trattiene un margine."),
+        "dividendo": ("Calcola il rendimento da dividendo", [("p", "Prezzo dell'azione (€)", 10, 0.01), ("d", "Dividendo annuo per azione (€)", 0.5, 0.01),
+                                                            ("n", "Numero di azioni", 100, 1), ("i", "Tasse (%)", 26, 1)],
+                      "Il dividendo passato non garantisce quello futuro."),
+    }
+    if tipo not in campi:
+        return ""
+    titolo, voci, nota = campi[tipo]
+    inp = "".join(f'<label><span>{e(n)}</span><input type="number" inputmode="decimal" name="{k}" value="{v}" min="0" step="any"></label>'
+                  for k, n, v, _ in voci)
+    return (f'<section class="card calc" data-calc="{tipo}"><h2 class="h">{e(titolo)}</h2><div class="calc-in">{inp}</div>'
+            f'<div class="calc-out" aria-live="polite"></div><p class="note">{e(nota)}</p></section>')
+
+
+def scheda_guida(g, cur, livello="h3"):
+    return (f'<article class="crd gd"><div class="crd-b"><{livello}><a href="{rel(cur, url_guida(g))}">{e(g["titolo"])}</a></{livello}>'
+            f'<p>{e(g["descr"].split(":")[0] if len(g["descr"].split(":")[0]) > 60 else g["descr"].split(". ")[0])}.</p></div></article>'.replace("..</p>", ".</p>"))
+
+
+def box_guide(cur, nomi, titolo="Capire i mercati"):
+    schede = "".join(scheda_guida(GD.PER_NOME[n], cur) for n in nomi)
+    return (f'<section><h2 class="lbl">{e(titolo)} <a class="more" href="{rel(cur, percorso("it", "guide"))}">Tutte le guide</a></h2>'
+            f'<div class="crd-row">{schede}</div></section>')
+
+
+def pagina_guida(g, quot, con_video):
+    L, t = "it", TX.T["it"]
+    cur = url_guida(g)
+    base = C.URL_SITO.rstrip("/") + "/"
+    spec = next((s for s in TX.OGGI if s["k"] == g.get("oggi")), None)
+    adesso = ""
+    if spec:
+        val, var, rif = quot.get(spec["fonte"], (None, None, None))
+        if val is not None:
+            testo_var, cls = var_pct(var, L)
+            adesso = (f'<section class="card oggi-hero"><div class="og-v">{valore_fmt(val, spec["unita"], L)}</div><div class="og-c {cls}">{testo_var}</div>'
+                      f'<p>{frase_oggi(L, spec, val, var, rif)} <a href="{rel(cur, url_oggi(L, spec))}">Grafico e notizie aggiornati</a></p></section>')
+    vid = vid_ld = ""
+    if con_video:
+        f = f"video/{g['nome']}"
+        vid = (f'<figure class="gvid"><video controls playsinline preload="none" poster="{f}.jpg" width="1080" height="1920" src="{f}.mp4"></video>'
+               f'<figcaption>La versione video, in meno di 15 secondi</figcaption></figure>')
+        vid_ld = {"@context": "https://schema.org", "@type": "VideoObject", "name": g["titolo"], "description": g["breve"],
+                  "thumbnailUrl": base + "guide/" + f + ".jpg", "contentUrl": base + "guide/" + f + ".mp4", "uploadDate": GD.PUBBLICATE + "T09:00:00+01:00"}
+    art = {"@context": "https://schema.org", "@type": "Article", "headline": g["titolo"], "description": g["descr"], "inLanguage": "it",
+           "datePublished": GD.PUBBLICATE, "mainEntityOfPage": base + cur, "image": base + "og.png",
+           "author": {"@type": "Organization", "name": C.NOME_SITO, "url": base}, "publisher": {"@type": "Organization", "name": C.NOME_SITO, "url": base}}
+    ld = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>"
+                 for x in (art, vid_ld) if x)
+    faq = "".join(f"<h3>{e(d)}</h3><p>{e(r)}</p>" for d, r in g["faq"])
+    corpo = f"""<main class="wrap narrow guida">
+  <p class="crumb"><a href="{rel(cur, percorso(L, "home"))}">{t["home"]}</a> / <a href="index.html">Guide</a></p>
+  <h1 class="pt">{e(g["titolo"])}</h1>
+  <section class="card risp"><strong>In breve</strong><p>{e(g["breve"])}</p></section>
+  {adesso}
+  {calcolatore(g.get("calcolo"), quot)}
+  {annuncio("alto", L)}
+  <article class="doc">{vid}{markdown(g["testo"]).replace("<h3>", "<h2>").replace("</h3>", "</h2>").replace("<h4>", "<h3>").replace("</h4>", "</h3>")}</article>
+  {riquadro("Domande frequenti", f'<div class="doc">{faq}</div>')}
+  {condividi(L, cur, g["titolo"])}
+  {box_telegram(L)}
+  {box_guide(cur, g["collegate"], "Continua da qui")}
+  {annuncio("basso", L)}
+  <p class="note">Guida scritta con l'aiuto dell'intelligenza artificiale. È informazione generale, non consulenza finanziaria. Hai trovato un errore? Scrivi a {e(C.EMAIL_CONTATTO)}.</p>
+</main>{ld}{faq_jsonld(g["faq"])}"""
+    return pagina(L, cur, g["titolo"], corpo, g["descr"], attiva="guide")
+
+
+def indice_guide():
+    L, cur = "it", percorso("it", "guide")
+    sub = "Borsa, tassi, inflazione, oro, Bitcoin: risposte chiare in pochi minuti, senza paroloni e senza niente da vendere."
+    corpo = f"""<main class="wrap">
+  {intestazione("Guide: capire i mercati in parole semplici", sub)}
+  <div class="crd-row gd-tutte">{"".join(scheda_guida(g, cur, "h2") for g in GD.GUIDE)}</div>
+  {box_telegram(L)}
+</main>"""
+    return pagina(L, cur, "Guide: capire i mercati in parole semplici", corpo, sub, attiva="guide")
+
+
+def video_guide(cartella):
+    """Un video per guida (gli spiegoni), preso dalla cache o creato. Ritorna i nomi riusciti."""
+    fatti = set()
+    try:
+        import spiegoni
+        os.makedirs(cartella, exist_ok=True)
+        sito = C.URL_SITO.split("://", 1)[-1].rstrip("/")
+        for s in spiegoni.SPIEGONI:
+            if s["nome"] not in GD.PER_NOME:
+                continue
+            mp4, jpg = spiegoni.pronto(s, sito, C.TELEGRAM)
+            if mp4:
+                shutil.copy(mp4, os.path.join(cartella, s["nome"] + ".mp4"))
+                shutil.copy(jpg, os.path.join(cartella, s["nome"] + ".jpg"))
+                fatti.add(s["nome"])
+    except Exception as ex:   # senza video le guide escono lo stesso
+        print("  video delle guide non generati:", ex)
     return fatti
 
 
@@ -1257,7 +1397,7 @@ def testo_whatsapp(quot, sintesi):
     testo = f"📊 *Piazza Globale · {data_lunga(ADESSO, 'it')}*\n\n" + "\n".join(righe)
     if punti:
         testo += "\n\n📰 *In 30 secondi*\n" + "\n".join(f"• {p}" for p in punti)
-    testo += f"\n\n👉 Grafici e notizie: {sito}/?utm_source=whatsapp"
+    testo += f"\n\n👉 Grafici e notizie: {sito}/?utm_source=whatsapp&utm_campaign=whatsapp"
     if C.TELEGRAM:
         testo += f"\n📲 Telegram: t.me/{C.TELEGRAM}"
     return testo + "\n"
@@ -1273,8 +1413,8 @@ def testo_newsletter(brief):
         punti = video.notizie_da_sintesi(b.get("sintesi") or "", 3)
         if punti:
             out += [f"## {TX.T['it']['brief_del'].format(q=b['quando'])}"] + [f"- {p}" for p in punti] + \
-                   [f"[Leggi il briefing completo]({sito}/briefing/{b['slug']}.html?utm_source=newsletter)", ""]
-    out += [f"Grafici e quotazioni aggiornati ogni 30 minuti: {sito}/?utm_source=newsletter", "",
+                   [f"[Leggi il briefing completo]({sito}/briefing/{b['slug']}.html?utm_source=newsletter&utm_campaign=newsletter)", ""]
+    out += [f"Grafici e quotazioni aggiornati ogni 30 minuti: {sito}/?utm_source=newsletter&utm_campaign=newsletter", "",
             "_Solo informazione, non è consulenza finanziaria._"]
     return "\n".join(out) + "\n"
 
@@ -1332,6 +1472,13 @@ def main():
         scrivi(percorso(L, "widget"), pagina_widget(L))
         scrivi(TX.CARTELLA[L] + "feed.xml", feed_rss(L, brief[L]))
         pagine_sitemap += [percorso(L, k) for k in ("home", "mercati", "oggi", "notizie", "briefing", "chi", "widget")]
+    con_video = video_guide(os.path.join(OUT, "guide", "video"))
+    scrivi(percorso("it", "guide"), indice_guide())
+    pagine_sitemap.append(percorso("it", "guide"))
+    for g in GD.GUIDE:
+        scrivi(url_guida(g), pagina_guida(g, quot, g["nome"] in con_video))
+        pagine_sitemap.append(url_guida(g))
+    print(f"  guide: {len(GD.GUIDE)}, con video: {len(con_video)}")
     sintesi = brief["it"][0]["sintesi"] if brief.get("it") else ""
     print("  immagini social:", immagini_social(quot, fg, sintesi) or "nessuna")
     scrivi("dati/mercati.json", dati_widget(monete))

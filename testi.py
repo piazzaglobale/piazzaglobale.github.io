@@ -1,6 +1,14 @@
 """Tutti i testi del sito, in italiano e inglese. Per aggiungere una lingua, copia un blocco e traducilo."""
 import config_sito as C
 
+# Righe della privacy sul contatore di visite: compaiono solo se il contatore è attivo
+_STAT = {
+    "it": """- **Statistiche — GoatCounter**: contiamo le visite in forma aggregata, senza cookie e senza identificare chi visita il sito. Informazioni: https://www.goatcounter.com/help/privacy
+""",
+    "en": """- **Statistics — GoatCounter**: we count visits in aggregate, without cookies and without identifying visitors. More: https://www.goatcounter.com/help/privacy
+""",
+} if getattr(C, "GOATCOUNTER", "") else {"it": "", "en": ""}
+
 # Percorso di ogni pagina per lingua (l'italiano sta nella radice, l'inglese in /en/)
 CARTELLA = {"it": "", "en": "en/"}
 PAGINE = {
@@ -10,6 +18,7 @@ PAGINE = {
     "notizie": {"it": "notizie.html", "en": "news.html"},
     "briefing": {"it": "briefing/index.html", "en": "briefing/index.html"},
     "chi": {"it": "chi-siamo.html", "en": "about.html"},
+    "guide": {"it": "guide/index.html", "en": "index.html"},   # guide solo in italiano
     "widget": {"it": "widget.html", "en": "widget.html"},
     "legali": {"it": "note-legali.html", "en": "legal.html"},
     "privacy": {"it": "privacy.html", "en": "privacy.html"},
@@ -164,7 +173,7 @@ T = {
         "lang_nome": "Italiano", "locale": "it",
         "sottotitolo": "Mercati, economia, crypto e mondo: cosa conta adesso, in parole semplici",
         "descrizione": "Le notizie più importanti su borsa, economia, criptovalute e geopolitica, aggiornate ogni 30 minuti, con briefing quotidiani in italiano.",
-        "nav": {"home": "Home", "mercati": "Mercati", "oggi": "Quotazioni", "notizie": "Notizie", "briefing": "Briefing", "chi": "Chi siamo"},
+        "nav": {"home": "Home", "mercati": "Mercati", "oggi": "Quotazioni", "notizie": "Notizie", "briefing": "Briefing", "guide": "Guide", "chi": "Chi siamo"},
         "cond": "Condividi", "copia": "Copia link", "copiato": "Link copiato ✓",
         "oggi_t": "Quotazioni di oggi", "oggi_sub": "Borsa, oro, petrolio, cambi e criptovalute: i valori aggiornati ogni 30 minuti, con grafico e notizie.",
         "oggi_altre": "Altre quotazioni di oggi", "oggi_notizie": "Le notizie che muovono {n}", "oggi_grafico": "Grafico {n}",
@@ -343,7 +352,7 @@ Il sito non richiede registrazione e non raccoglie direttamente dati personali. 
 ## Cookie e servizi di terze parti
 - **Pubblicità — Google AdSense**: Google e i suoi partner possono usare cookie per mostrare annunci, anche personalizzati, solo dopo il tuo consenso raccolto tramite il banner. Informazioni: https://policies.google.com/technologies/ads
 - **Grafici di mercato — TradingView**: i widget dei mercati sono forniti da TradingView, che può trattare dati tecnici di navigazione. Informazioni: https://www.tradingview.com/privacy-policy/
-- **Immagini delle notizie**: le miniature sono caricate direttamente dai siti delle testate, che ricevono i dati tecnici della richiesta (senza l'indirizzo della pagina di provenienza).
+{_STAT["it"]}- **Immagini delle notizie**: le miniature sono caricate direttamente dai siti delle testate, che ricevono i dati tecnici della richiesta (senza l'indirizzo della pagina di provenienza).
 
 ## I tuoi diritti
 Puoi chiedere accesso, rettifica, cancellazione, limitazione e opposizione al trattamento scrivendo a {C.EMAIL_CONTATTO}, e proporre reclamo al Garante per la protezione dei dati personali (www.garanteprivacy.it).
@@ -359,7 +368,7 @@ The site requires no registration and does not directly collect personal data. T
 ## Cookies and third-party services
 - **Advertising — Google AdSense**: Google and its partners may use cookies to show ads, including personalised ads, only after your consent is collected through the banner. More: https://policies.google.com/technologies/ads
 - **Market charts — TradingView**: market widgets are provided by TradingView, which may process technical browsing data. More: https://www.tradingview.com/privacy-policy/
-- **News images**: thumbnails are loaded directly from the outlets' websites, which receive the technical data of the request (without the referring page address).
+{_STAT["en"]}- **News images**: thumbnails are loaded directly from the outlets' websites, which receive the technical data of the request (without the referring page address).
 
 ## Your rights
 You can request access, rectification, erasure, restriction and objection by writing to {C.EMAIL_CONTATTO}, and lodge a complaint with the Italian Data Protection Authority (www.garanteprivacy.it).

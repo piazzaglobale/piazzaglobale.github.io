@@ -392,3 +392,63 @@
   setInterval(aggiornaBorse, 1000);
   setInterval(aggiornaRelativi, 30000);
 })();
+
+/* Calcolatori delle guide: tutto nel browser, nessun dato viene inviato. */
+(function () {
+  "use strict";
+  function n(v, d) { return v.toLocaleString("it-IT", { minimumFractionDigits: d || 0, maximumFractionDigits: d || 0, useGrouping: "always" }); }
+  function eu(v, d) { return n(v, d) + " €"; }
+  function big(v) { return '<strong class="big">' + v + "</strong>"; }
+  function grafico(p) {
+    var W = 720, H = 240, L = 8, R = 8, T = 14, B = 26, max = p[p.length - 1][1] || 1, k = p.length - 1;
+    max = Math.max(max, p[k][2]) || 1;
+    function x(i) { return L + (W - L - R) * i / k; }
+    function y(v) { return H - B - (H - T - B) * v / max; }
+    function via(c) { return p.map(function (r, i) { return (i ? "L" : "M") + x(i).toFixed(1) + " " + y(r[c]).toFixed(1); }).join(""); }
+    var zone = p.map(function (r, i) {
+      return '<rect x="' + (x(i) - (W / k) / 2).toFixed(1) + '" y="0" width="' + (W / k).toFixed(1) + '" height="' + H + '" fill="transparent"><title>Anno ' + r[0] +
+        ": capitale " + eu(r[1]) + ", versato " + eu(r[2]) + "</title></rect>";
+    }).join("");
+    return '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="Crescita del capitale negli anni"><path d="M' + L + " " + (H - B) + "H" + (W - R) +
+      '" stroke="var(--line)"/><path d="' + via(1) + "L" + x(k) + " " + (H - B) + "L" + L + " " + (H - B) + 'Z" fill="var(--accent)" opacity=".12"/><path d="' + via(2) +
+      '" fill="none" stroke="var(--ink-3)" stroke-width="2"/><path d="' + via(1) + '" fill="none" stroke="var(--accent)" stroke-width="2.5"/><text x="' + L + '" y="' + (H - 6) +
+      '" font-size="13" fill="var(--ink-3)">oggi</text><text x="' + (W - R) + '" y="' + (H - 6) + '" text-anchor="end" font-size="13" fill="var(--ink-3)">tra ' + p[k][0] +
+      " anni</text>" + zone + '</svg><div class="calc-leg"><span><i style="background:var(--accent)"></i>Capitale</span><span><i style="background:var(--ink-3)"></i>Soldi versati</span></div>';
+  }
+  var conti = {
+    composto: function (v) {
+      var a = Math.min(60, Math.max(1, Math.round(v.a))), t = Math.min(v.t, 50), g = Math.pow(1 + t / 100, 1 / 12) - 1, c = v.c, p = [[0, c, c]];
+      for (var i = 1; i <= a; i++) { for (var m = 0; m < 12; m++) c = c * (1 + g) + v.m; p.push([i, c, v.c + v.m * 12 * i]); }
+      var ver = p[a][2];
+      return big(eu(c)) + "dopo " + a + (a === 1 ? " anno" : " anni") + ": hai versato " + eu(ver) + " e gli interessi sono " + eu(c - ver) + "." + grafico(p);
+    },
+    inflazione: function (v) {
+      var r = v.c / Math.pow(1 + v.t / 100, v.a);
+      return big(eu(r)) + "è il potere d'acquisto, in euro di oggi, di " + eu(v.c) + " tra " + n(v.a) + " anni. Perdita: " + (v.c ? n((1 - r / v.c) * 100, 1) : 0) + "%.";
+    },
+    cambio: function (v) {
+      if (!v.x) return "Inserisci il cambio.";
+      return big(eu(v.c, 2) + " = " + n(v.c * v.x, 2) + " $") + "Al contrario: " + n(v.c, 2) + " $ = " + eu(v.c / v.x, 2) + ".";
+    },
+    grammo: function (v) {
+      if (!v.x) return "Inserisci il cambio.";
+      var g = v.o / 31.1034768 / v.x, k = Math.min(24, v.k) / 24;
+      return big(eu(g * k * v.g, 2)) + "per " + n(v.g, v.g % 1 ? 2 : 0) + " grammi a " + n(Math.min(24, v.k)) + " carati. Oro puro: " + eu(g, 2) + " al grammo.";
+    },
+    dividendo: function (v) {
+      if (!v.p) return "Inserisci il prezzo dell'azione.";
+      var l = v.d * v.n;
+      return big(n(v.d / v.p * 100, 2) + "%") + "di rendimento annuo lordo. Con " + n(v.n) + " azioni: " + eu(l, 2) + " lordi, " + eu(l * (1 - Math.min(100, v.i) / 100), 2) + " netti.";
+    }
+  };
+  document.querySelectorAll("[data-calc]").forEach(function (b) {
+    var out = b.querySelector(".calc-out"), campi = b.querySelectorAll("input");
+    function agg() {
+      var v = {};
+      campi.forEach(function (c) { v[c.name] = Math.max(0, parseFloat(c.value) || 0); });
+      out.innerHTML = conti[b.dataset.calc](v);
+    }
+    b.addEventListener("input", agg);
+    agg();
+  });
+})();

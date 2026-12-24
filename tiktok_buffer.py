@@ -10,6 +10,7 @@ Uso:  python tiktok_buffer.py            → programma su Buffer i video non anc
 import datetime
 import json
 import os
+import re
 import sys
 import time
 import urllib.error
@@ -88,7 +89,7 @@ def gia_in_buffer(chiave, canale):
         campo = n.get("dueAt") or n.get("createdAt")
         if campo:
             quando = datetime.datetime.fromisoformat(campo.replace("Z", "+00:00")).astimezone(ROMA)
-            fatti.add((quando.date(), (n.get("text") or "").split("\n")[0].strip()))
+            fatti.add((quando.date(), firma((n.get("text") or "").split("\n")[0])))
     return fatti
 
 
@@ -110,7 +111,8 @@ def adatta(testo, servizio):
     """La didascalia nasce per TikTok: per YouTube e Instagram cambiano hashtag e link."""
     if servizio == "youtube":
         # su YouTube i link nella descrizione sono cliccabili e non esiste il "link in bio"
-        sito = URL_SITO.rstrip("/") + "/?utm_source=youtube"
+        sito = URL_SITO.rstrip("/") + "/?utm_source=youtube&utm_campaign=youtube"
+        testo = re.sub(r"(/guide/[\w-]+\.html)", r"\1?utm_source=youtube&utm_campaign=youtube", testo)
         tg = f"https://t.me/{TELEGRAM}" if TELEGRAM else ""
         testo = testo.replace("link in bio o su Telegram", "su Telegram")
         testo = testo.replace("Telegram: link in bio", f"Telegram: {tg}\n🌐 Grafici e notizie: {sito}" if tg else f"il sito: {sito}")
@@ -118,7 +120,14 @@ def adatta(testo, servizio):
         testo = testo.replace("#imparacontiktok", "#shorts")
     elif servizio == "instagram":
         testo = testo.replace("#imparacontiktok", "#reels")
+    if servizio != "youtube":   # qui i link non sono cliccabili: basta l'indirizzo del sito, facile da ricordare
+        testo = re.sub(r"https://([\w.-]+)/guide/[\w-]+\.html", r"\1", testo)
     return testo
+
+
+def firma(riga):
+    """Prima riga del post senza la durata: serve a riconoscere un video già in Buffer anche se cambia quel numero."""
+    return re.sub(r"\d+ secondi", "secondi", riga).strip()
 
 
 # Per i Reel: prima le canzoni di tendenza; se Instagram non ne offre, una di queste ricerche (cambia ogni giorno).
@@ -226,7 +235,7 @@ def main():
         asset = None
         for cid, serv, nome in elenco:
             try:
-                if (uscita.date(), prima) in fatti.get(cid, set()):
+                if (uscita.date(), firma(prima)) in fatti.get(cid, set()):
                     print(f"{v['nome']}: «{prima}» è già in Buffer su {serv} per il {uscita:%d/%m}.")
                     continue
                 if not asset:
@@ -243,7 +252,7 @@ def main():
                     post = pubblica(chiave, adatta(testo, serv), asset, quando, cid, serv)
                 if brano:
                     print(f"{v['nome']}: canzone «{brano['title']}» di {brano.get('displayArtist')}.")
-                fatti.setdefault(cid, set()).add((uscita.date(), prima))
+                fatti.setdefault(cid, set()).add((uscita.date(), firma(prima)))
                 print(f"{v['nome']}: «{prima}» programmato su {serv} ({post.get('dueAt') or 'subito'}).")
             except Exception as ex:
                 if "maximum number of posts" in str(ex):   # limite giornaliero del social (YouTube: 1): non è un guasto

@@ -11,6 +11,9 @@ TITOLARE = "Piazza Globale Team"  # obbligatorio nella privacy policy
 TELEGRAM = "piazzaglobale"
 # Newsletter gratuita su Buttondown (buttondown.com): nome utente dell'account. Vuoto = riquadro "Iscriviti" nascosto.
 NEWSLETTER = ""
+# Contatore di visite GoatCounter (goatcounter.com, gratuito e senza cookie): il codice scelto all'iscrizione,
+# es. "piazzaglobale" se l'indirizzo è piazzaglobale.goatcounter.com. Vuoto = nessun contatore.
+GOATCOUNTER = ""
 
 # --- Lingue ---
 # La prima è la principale (sta nella radice del sito), le altre in sottocartelle (/en/).

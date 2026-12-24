@@ -592,3 +592,30 @@ main > .ad { margin: 0 0 20px; }
 .nl-f{display:flex;gap:8px;flex:1 1 260px}
 .nl-f input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);font:inherit}
 @media (max-width:720px){.wg-in{grid-template-columns:1fr}}
+
+/* ---------- guide e calcolatori */
+.risp { border-left: 4px solid var(--accent); }
+.risp p { margin: 4px 0 0; font-size: 17.5px; line-height: 1.6; }
+.risp strong { color: var(--accent); font-size: 13px; text-transform: uppercase; letter-spacing: .6px; }
+.gd p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.gd h2 { font-size: 17px; line-height: 1.35; margin: 4px 0 6px; }
+.gd h2 a { text-decoration: none; }
+.gd h2 a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.gd:hover h2 a { color: var(--accent); }
+.gd-tutte { margin-bottom: 22px; }
+.lbl .more { float: right; margin-top: 0; text-transform: none; letter-spacing: 0; }
+.gvid { float: right; width: 230px; margin: 22px 0 16px 26px; }
+.gvid video { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 14px; border: 1px solid var(--line); background: #070b14; }
+.gvid figcaption { font-size: 13px; color: var(--ink-3); margin-top: 6px; line-height: 1.4; }
+.guida .doc h2 { overflow: hidden; }
+.guida .box .doc { border: 0; box-shadow: none; padding: 0; margin: 0; background: none; }
+.calc-in { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.calc-in label { display: flex; flex-direction: column; justify-content: flex-end; gap: 5px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+.calc-in input { font: inherit; font-size: 17px; font-weight: 650; color: var(--ink); background: var(--card-2); border: 1px solid var(--line); border-radius: 9px; padding: 9px 11px; width: 100%; box-sizing: border-box; font-variant-numeric: tabular-nums; }
+.calc-in input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.calc-out { margin-top: 16px; font-size: 16px; line-height: 1.55; }
+.calc-out .big { display: block; font-size: 32px; font-weight: 780; letter-spacing: -.8px; color: var(--ink); font-variant-numeric: tabular-nums; line-height: 1.2; }
+.calc-out svg { display: block; width: 100%; height: auto; margin-top: 12px; }
+.calc-leg { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 13.5px; color: var(--ink-2); margin-top: 6px; }
+.calc-leg i { display: inline-block; width: 16px; height: 3px; border-radius: 2px; margin-right: 7px; vertical-align: middle; }
+@media (max-width: 560px) { .gvid { float: none; width: 210px; margin: 16px auto; } .calc-in { grid-template-columns: 1fr 1fr; } }

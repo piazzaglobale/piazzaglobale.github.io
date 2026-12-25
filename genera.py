@@ -1146,7 +1146,8 @@ def immagini_social(quot, fg, sintesi=""):
             continue
         val, var, _ = quot[fonte]
         for L, nome in (("it", n_it), ("en", n_en)):
-            righe[L].append({"nome": nome, "valore": valore_fmt(val, unita, L), "var": var, "var_txt": var_testo(var, L)})
+            righe[L].append({"nome": nome, "valore": valore_fmt(val, unita, L), "var": var, "var_txt": var_testo(var, L),
+                             "serie": next((m.get("serie") for m in MERC if "yahoo:" + m["simbolo"] == fonte), None)})
     quando = {L: f"{data_lunga(ADESSO, L)} · {orario(ADESSO)}" for L in ("it", "en")}
     fgd = {}
     if fg:
@@ -1161,10 +1162,12 @@ def immagini_social(quot, fg, sintesi=""):
     # video verticale per Reels / TikTok / Shorts, con la didascalia pronta da incollare
     try:
         notizie = video.notizie_da_sintesi(sintesi, 2, 110)
+        # fine settimana e feste comuni a Milano e New York: nel reel contano solo le crypto
+        chiuse = ADESSO.weekday() >= 5 or (ADESSO.month, ADESSO.day) in ((1, 1), (12, 25))
         if righe["it"] and video.crea(os.path.join(OUT, "reel.mp4"), righe["it"], fgd.get("it"), quando["it"],
-                                      notizie, sito, C.TELEGRAM):
+                                      notizie, sito, C.TELEGRAM, chiuse):
             with open(os.path.join(OUT, "reel-didascalia.txt"), "w", encoding="utf-8") as f:
-                f.write(video.didascalia(righe["it"], notizie, sito, C.TELEGRAM))
+                f.write(video.didascalia(righe["it"], notizie, sito, C.TELEGRAM, chiuse))
             fatti += ["reel.mp4", "reel-didascalia.txt"]
     except Exception as ex:
         print("  video non generato:", ex)
@@ -1256,7 +1259,7 @@ def pagina_guida(g, quot, con_video):
     if con_video:
         f = f"video/{g['nome']}"
         vid = (f'<figure class="gvid"><video controls playsinline preload="none" poster="{f}.jpg" width="1080" height="1920" src="{f}.mp4"></video>'
-               f'<figcaption>La versione video, in meno di 15 secondi</figcaption></figure>')
+               f'<figcaption>La versione video, in pochi secondi</figcaption></figure>')
         vid_ld = {"@context": "https://schema.org", "@type": "VideoObject", "name": g["titolo"], "description": g["breve"],
                   "thumbnailUrl": base + "guide/" + f + ".jpg", "contentUrl": base + "guide/" + f + ".mp4", "uploadDate": GD.PUBBLICATE + "T09:00:00+01:00"}
     art = {"@context": "https://schema.org", "@type": "Article", "headline": g["titolo"], "description": g["descr"], "inLanguage": "it",
@@ -1301,10 +1304,7 @@ def video_guide(cartella):
         import spiegoni
         os.makedirs(cartella, exist_ok=True)
         sito = C.URL_SITO.split("://", 1)[-1].rstrip("/")
-        for s in spiegoni.SPIEGONI:
-            if s["nome"] not in GD.PER_NOME:
-                continue
-            mp4, jpg = spiegoni.pronto(s, sito, C.TELEGRAM)
+        for s, (mp4, jpg) in spiegoni.pronti([s for s in spiegoni.SPIEGONI if s["nome"] in GD.PER_NOME], sito):
             if mp4:
                 shutil.copy(mp4, os.path.join(cartella, s["nome"] + ".mp4"))
                 shutil.copy(jpg, os.path.join(cartella, s["nome"] + ".jpg"))

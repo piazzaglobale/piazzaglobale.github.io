@@ -90,6 +90,7 @@ def gia_in_buffer(chiave, canale):
         if campo:
             quando = datetime.datetime.fromisoformat(campo.replace("Z", "+00:00")).astimezone(ROMA)
             fatti.add((quando.date(), firma((n.get("text") or "").split("\n")[0])))
+            fatti.add((quando.date(), f"{quando:%H:%M}"))      # fascia occupata: se cambio un testo, non esce un doppione
     return fatti
 
 
@@ -235,7 +236,7 @@ def main():
         asset = None
         for cid, serv, nome in elenco:
             try:
-                if (uscita.date(), firma(prima)) in fatti.get(cid, set()):
+                if {(uscita.date(), firma(prima)), (uscita.date(), f"{uscita:%H:%M}")} & fatti.get(cid, set()):
                     print(f"{v['nome']}: «{prima}» è già in Buffer su {serv} per il {uscita:%d/%m}.")
                     continue
                 if not asset:

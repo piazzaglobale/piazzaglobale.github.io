@@ -1,6 +1,6 @@
 """Colonna sonora originale per i video (reel e spiegoni), creata dal programma: nessun diritto d'autore da pagare.
 
-Base lo-fi / "news" a 96 BPM: accordi morbidi, basso, batteria leggera, arpeggio e un piccolo effetto
+Base elettronica / "news" a 118 BPM: accordi morbidi, basso, batteria leggera, arpeggio e un piccolo effetto
 (whoosh + campanella) a ogni cambio di scena. Tonalità e giro di accordi cambiano da un video all'altro.
 Serve numpy (già installato con il traduttore). Se manca, i video escono senza audio come prima.
 """
@@ -12,7 +12,7 @@ except Exception:   # senza numpy: niente musica, il video si fa lo stesso
     np = None
 
 SR = 44100
-BPM = 96
+BPM = 118          # lo stesso tempo è in animazioni.py (BATTITO)
 # giri di accordi (semitoni sopra La2 = 110 Hz): fondamentale + tipo (m = minore, M = maggiore)
 GIRI = [
     [(0, "m"), (8, "M"), (3, "M"), (10, "M")],    # Am F C G
@@ -123,8 +123,8 @@ def crea(percorso, durata, tagli=(), seme=0):
     while q * battito / 2 < durata:
         pos = q * battito / 2
         a = int(pos * SR)
-        if pos >= battuta * 0.5:
-            if q % 4 == 0 or (q % 8 == 7 and rng.random() < 0.5):          # cassa
+        if True:                                                           # la batteria parte subito: niente attese
+            if q % 2 == 0 or (q % 8 == 7 and rng.random() < 0.5):          # cassa
                 m = min(n, a + int(0.35 * SR))
                 tq = t[a:m] - t[a]
                 fr = 45 + 75 * np.exp(-tq * 28)
@@ -145,7 +145,7 @@ def crea(percorso, durata, tagli=(), seme=0):
             continue
         a, b = int((tc - 0.45) * SR), int(tc * SR)
         tq = np.linspace(0, 1, b - a)
-        w = rumore[a:b] * (tq ** 2) * 0.22
+        w = rumore[a:b] * (tq ** 2) * 0.34
         fx[a:b] += w - _passa_basso(w, 0.9 - 0.5 * float(tq.mean()))
         m = min(n, b + int(0.6 * SR))
         tq = t[b:m] - t[b]
@@ -156,7 +156,7 @@ def crea(percorso, durata, tagli=(), seme=0):
     sx += centro
     dx += centro
     # dissolvenza in apertura e in chiusura
-    inv = np.minimum(1, t / 0.4) * np.clip((durata - t) / 1.6, 0, 1)
+    inv = np.minimum(1, t / 0.02) * np.clip((durata - t) / 0.25, 0, 1)   # quasi netta: il video riparte da capo senza buchi
     st = np.stack([sx * inv, dx * inv], axis=1)[: int(durata * SR)]
     st = np.tanh(st * 1.3)                                                  # compressione morbida
     st *= 0.84 / max(1e-6, np.abs(st).max())                                # circa −1,5 dB di picco

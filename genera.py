@@ -1480,7 +1480,9 @@ def main():
         pagine_sitemap.append(url_guida(g))
     print(f"  guide: {len(GD.GUIDE)}, con video: {len(con_video)}")
     sintesi = brief["it"][0]["sintesi"] if brief.get("it") else ""
-    print("  immagini social:", immagini_social(quot, fg, sintesi) or "nessuna")
+    # nel reel solo notizie di giornata: se il briefing è vecchio (PC spento) meglio nessuna che quelle di ieri
+    fresca = sintesi if sintesi and video.recente(brief["it"][0]["slug"], ADESSO, ROMA) else ""
+    print("  immagini social:", immagini_social(quot, fg, fresca) or "nessuna")
     scrivi("dati/mercati.json", dati_widget(monete))
     scrivi("whatsapp.txt", testo_whatsapp(quot, sintesi))
     scrivi("newsletter.txt", testo_newsletter(brief.get("it", [])))

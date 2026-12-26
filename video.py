@@ -12,6 +12,7 @@ import re
 import subprocess
 import tempfile
 import zlib
+from datetime import datetime, timedelta
 
 import immagini as I
 
@@ -76,6 +77,11 @@ def poster(percorso, voci):
     """Copertina del video (il primo fotogramma), per la pagina della guida."""
     im = next(A.fotogrammi(_scene(voci)[:1], piede="Le guide gratis"))
     im.resize((540, 960)).save(percorso, quality=88)
+
+
+def recente(slug, adesso, roma, ore=14):
+    """Vero se il briefing (briefing-AAAA-MM-GG-HHMM, ora italiana) è di giornata."""
+    return adesso - datetime.strptime(slug, "briefing-%Y-%m-%d-%H%M").replace(tzinfo=roma) < timedelta(hours=ore)
 
 
 DOVE = {"Bitcoin": "in Bitcoin", "Ethereum": "in Ethereum", "Oro": "in oro", "Brent": "sul petrolio", "S&P 500": "sull'S&P 500",
@@ -158,9 +164,10 @@ def didascalia(righe, notizie, sito, canale, borse_chiuse=False):
     def trova(nome):
         return next((r for r in righe if r["nome"] == nome), None)
     pezzi = []
-    for nome in ("FTSE MIB", "S&P 500", "Bitcoin", "Oro"):
+    # a Borse chiuse i loro numeri sono dell'ultima seduta: tra i "mercati di oggi" restano solo le crypto
+    for nome in ("Bitcoin", "Ethereum") if borse_chiuse else ("FTSE MIB", "S&P 500", "Bitcoin", "Oro"):
         r = trova(nome)
-        if r:
+        if r and r["var"] is not None and abs(r["var"]) >= 0.005:      # "+0,00%" vuol dire mercato fermo
             pezzi.append(f'{nome} {r["var_txt"]}')
     r = protagonista(righe, borse_chiuse)
     testo = "I mercati di oggi in 15 secondi 📊\n"      # prima riga fissa: tiktok_buffer.py la usa per non pubblicare due volte

@@ -42,6 +42,9 @@ VIDEO = [
 ]
 
 
+STORIA_DOPO = 15      # minuti tra il Reel e la stessa clip nelle storie di Instagram
+
+
 def chiama(url, dati, chiave):
     req = urllib.request.Request(url, data=json.dumps(dati).encode(), method="POST", headers={
         "Authorization": "Bearer " + chiave, "Content-Type": "application/json", "Prefer": "wait=30"})
@@ -163,11 +166,13 @@ def canzone(chiave, canale, seme):
     return None
 
 
-def extra(servizio, testo, brano=None):
+def extra(servizio, testo, brano=None, storia=False):
     """Impostazioni richieste da ogni social: YouTube vuole titolo e categoria, Instagram il tipo (Reel)."""
     if servizio == "youtube":
         titolo = testo.split("\n")[0].strip()[:95] + " #shorts"
         return ', metadata: { youtube: { type: short, title: %s, categoryId: "27", madeForKids: false } }' % json.dumps(titolo)
+    if storia:
+        return ", metadata: { instagram: { type: story, shouldShareToFeed: false } }"
     if servizio == "instagram":
         audio = ""
         if brano:   # la canzone sostituisce la nostra musica: due basi insieme si coprirebbero
@@ -178,7 +183,7 @@ def extra(servizio, testo, brano=None):
     return ""
 
 
-def pubblica(chiave, testo, asset, uscita, canale=CANALE, servizio="tiktok", brano=None):
+def pubblica(chiave, testo, asset, uscita, canale=CANALE, servizio="tiktok", brano=None, storia=False):
     if uscita:
         tempi = 'mode: customScheduled, dueAt: %s' % json.dumps(uscita.astimezone(datetime.timezone.utc).isoformat())
     else:
@@ -186,11 +191,26 @@ def pubblica(chiave, testo, asset, uscita, canale=CANALE, servizio="tiktok", bra
     d = graphql('mutation { createPost(input: { text: %s, channelId: "%s", schedulingType: automatic, %s, '
                 'assets: [{ video: { id: "%s" } }]%s }) '
                 '{ ... on PostActionSuccess { post { id dueAt } } ... on MutationError { message } } }'
-                % (json.dumps(testo), canale, tempi, asset, extra(servizio, testo, brano)), chiave)
+                % (json.dumps(testo), canale, tempi, asset, extra(servizio, testo, brano, storia)), chiave)
     r = d["createPost"]
     if "post" not in r:
         raise RuntimeError("Buffer ha rifiutato il post: " + r.get("message", str(r)))
     return r["post"]
+
+
+def storia(chiave, v, prima, uscita, adesso, cid, fatti, asset, sito):
+    """Lo stesso video anche nelle storie di Instagram, un quarto d'ora dopo il Reel. Restituisce l'asset usato."""
+    ora = uscita + datetime.timedelta(minutes=STORIA_DOPO)
+    if (uscita.date(), firma(prima)) not in fatti or (ora.date(), f"{ora:%H:%M}") in fatti:
+        return asset        # il Reel non c'è, oppure la storia è già programmata
+    if adesso > ora - datetime.timedelta(minutes=5):
+        return asset
+    if not asset:
+        asset = carica_video(chiave, f"{sito}{v['mp4']}?d={adesso:%Y%m%d%H%M}", f"{v['mp4'][:-4]}-{uscita:%Y%m%d}.mp4")
+    pubblica(chiave, "Storia: " + prima, asset, ora, cid, "instagram", storia=True)
+    fatti.add((ora.date(), f"{ora:%H:%M}"))
+    print(f"{v['nome']}: storia programmata su instagram ({ora:%d/%m %H:%M}).")
+    return asset
 
 
 def main():
@@ -261,6 +281,12 @@ def main():
                     continue
                 errori += 1
                 print(f"{v['nome']} su {serv}: ERRORE {ex}")
+        for cid, serv, nome in elenco:
+            if serv == "instagram":
+                try:
+                    asset = storia(chiave, v, prima, uscita, adesso, cid, fatti.get(cid, set()), asset, sito)
+                except Exception as ex:      # la storia è un di più: se non riesce, il resto va avanti
+                    print(f"{v['nome']}: storia non programmata ({ex}).")
     if errori:
         sys.exit(1)
 

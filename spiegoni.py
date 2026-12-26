@@ -217,8 +217,33 @@ SPIEGONI = [
 ]
 
 
+# Domanda facile in fondo alla didascalia: i commenti aiutano il video a girare.
+DOMANDE = {
+    "bollo-auto": "Quanti kW ha la tua auto?",
+    "saldi": "Qual è lo sconto più furbo che hai visto?",
+    "aumento": "L'ultimo aumento ti ha fatto stare davvero meglio?",
+    "caffe": "Quanto costa il caffè nel tuo bar?",
+    "rate": "Tu compri a rate o aspetti?",
+    "perdita": "Dopo una perdita tu vendi o aspetti?",
+    "inflazione": "Qual è la cosa che è rincarata di più, secondo te?",
+    "interesse-composto": "Se potessi, a che età avresti iniziato a risparmiare?",
+    "bitcoin": "Tu ci dormiresti la notte?",
+    "oro": "Tu l'oro di famiglia lo terresti o lo venderesti?",
+    "tassi-bce": "Mutuo fisso o variabile: tu cosa hai scelto?",
+    "etf": "Li conoscevi già o è la prima volta?",
+    "dividendo": "Meglio un dividendo sicuro oggi o un'azienda che cresce?",
+    "ftse-mib": "Quale azienda italiana guardi di più?",
+    "spread": "Ne avevi già sentito parlare?",
+    "petrolio": "Quanto costa la benzina dalle tue parti?",
+    "euro-dollaro": "Qual è il prossimo viaggio che vuoi fare?",
+    "wall-street": "Segui più Milano o New York?",
+}
+
+
 def didascalia(s, sito, canale):
     testo = s["domanda"] + "\n\n" + "\n".join("👉 " + p for p in s["punti"])
+    if s["nome"] in DOMANDE:
+        testo += f"\n\n💬 {DOMANDE[s['nome']]} Scrivilo nei commenti"
     if canale:
         testo += "\n\nBriefing gratis su Telegram: link in bio"
     g = guide.PER_NOME.get(s["nome"])

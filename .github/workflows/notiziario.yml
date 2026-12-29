@@ -25,7 +25,7 @@ jobs:
     needs: scegli
     if: needs.scegli.outputs.file != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 10     # una registrazione lenta non deve far perdere l'uscita
+    timeout-minutes: 25     # una registrazione lenta non deve far perdere l'uscita
     strategy:
       fail-fast: false
       matrix:

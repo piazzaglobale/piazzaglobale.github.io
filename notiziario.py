@@ -90,7 +90,7 @@ def scegli_voce(frasi):
         print(p, f"{d:.1f}s fedelta {r:.3f} ritmo {ritmo:.2f}", " ".join(w for w, *_ in s), flush=True)
         male = numeri_sbagliati(frasi, s)
         if male: print("  scartata, numeri non riconosciuti:", male, flush=True); continue
-        if r >= .92 and 2.0 <= ritmo <= 3.6 and d <= 45: voto.append((r - max(0, d - 35) * .01, q, d, allinea(frasi, s, d)[0]))
+        if r >= .92 and 2.0 <= ritmo <= 3.6 and d <= 45: voto.append((r - max(0, d - 35) * .01 - .5 * ("riserva" in p), q, d, allinea(frasi, s, d)[0]))
     if not voto: raise SystemExit("Nessuna registrazione abbastanza fedele al testo: resta il video di riserva.")
     return max(voto)[1:]
 
@@ -422,7 +422,7 @@ def monta(percorso):
     tit = [(t0[i], *s["titolo"]) for i, s in enumerate(c["scene"]) if s.get("titolo")]
     colpi = [w[1] for f in par for w in f if any(x.isdigit() for x in w[0])]
     os.makedirs("pronto", exist_ok=True); suoni("fx.wav", [p[0] for p in piani[1:]], colpi, tot)
-    fil = (f"[1:a]adelay={int(AV*1000)}|{int(AV*1000)},apad,atrim=0:{tot},asplit=2[v][k];[2:a]atrim=0:{tot},asetpts=PTS-STARTPTS,loudnorm=I=-24:TP=-5,aresample=44100,afade=t=in:d=0.3,afade=t=out:st={tot-.7}:d=0.7[m];"
+    fil = (f"[1:a]adelay={int(AV*1000)}|{int(AV*1000)},apad,atrim=0:{tot},asplit=2[v][k];[2:a]atrim=0:{tot},asetpts=PTS-STARTPTS,loudnorm=I=-29:TP=-9,aresample=44100,afade=t=in:d=0.3,afade=t=out:st={tot-.7}:d=0.7[m];"
            f"[m][k]sidechaincompress=threshold=0.03:ratio=5:attack=15:release=320[md];[v][md][3:a]amix=inputs=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=44100[a]")
     cmd = [FFMPEG, "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-", "-i", voce, "-i", os.path.join(QUI, "archivio", brano + ".mp3"), "-i", "fx.wav",
            "-filter_complex", fil, "-map", "0:v", "-map", "[a]", "-c:a", "aac", "-b:a", "192k", "-c:v", "libx264", "-preset", "fast", "-crf", "20", "-maxrate", "9M", "-bufsize", "18M", "-pix_fmt", "yuv420p", "-t", f"{tot:.3f}", "-movflags", "+faststart", "pronto/video.mp4"]

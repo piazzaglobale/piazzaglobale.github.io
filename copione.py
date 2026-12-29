@@ -17,7 +17,7 @@ except OSError:
 COLORI = ("oro", "verde", "rosso", "azzurro", "viola", "bianco")
 USCITE = {"notizia": (12, 30), "mercati": (19, 0)}
 # Musica di Kevin MacLeod (incompetech.com), licenza CC BY 4.0: due brani per umore, si alternano
-MUSICHE = {"tensione": ["The Complex", "Industrial Cinematic"], "energia": ["Rising Tide", "Raving Energy"],
+MUSICHE = {"tensione": ["Industrial Cinematic", "The Complex"], "energia": ["The Complex", "Rising Tide"],
            "leggero": ["Inspired", "Airship Serenity"], "sobrio": ["Floating Cities", "Disquiet"]}
 PAGINE = ("briefing", "index.html", "mercati.html", "quotazioni-oggi.html", "notizie.html", "ftse-mib-oggi.html", "wall-street-oggi.html",
           "nasdaq-oggi.html", "dow-jones-oggi.html", "dax-oggi.html", "prezzo-bitcoin-oggi.html", "prezzo-ethereum-oggi.html", "prezzo-oro-oggi.html",

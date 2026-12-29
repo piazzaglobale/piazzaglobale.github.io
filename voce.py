@@ -10,8 +10,8 @@ err = controlla(c, sys.argv[1])
 if err: raise SystemExit("Copione da correggere:\n- " + "\n- ".join(err))
 testo = " ".join(parlato(s["voce"]) for s in c["scene"])
 os.makedirs("voce", exist_ok=True)
-TONO = {"sobrio": "Leggi come un conduttore del telegiornale: tono serio, rispettoso e partecipe, voce calda, dizione italiana chiarissima, pause naturali."}.get(c["umore"],
-    "Leggi come un conduttore del telegiornale giovane e carismatico: voce energica, viva e coinvolgente, ritmo deciso, dizione italiana chiarissima. Metti enfasi sui numeri e sulle parole importanti, fai sentire la curiosita' nelle domande e la sorpresa nelle risposte.")
+TONO = {"sobrio": "Leggi come un conduttore del telegiornale che racconta un'unica notizia dall'inizio alla fine: tono serio, rispettoso e costante, voce calda, frasi legate tra loro, dizione italiana chiarissima."}.get(c["umore"],
+    "Leggi come un conduttore del telegiornale che racconta un'unica storia dall'inizio alla fine: tono vivo, sicuro e naturale, uguale dalla prima all'ultima frase. Ogni frase continua il discorso di quella prima, senza stacchi e senza cambi d'umore. Dizione italiana chiarissima.")
 for seme in map(int, sys.argv[2:]):
     piccolo = seme == 5
     q = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-%s-CustomVoice" % ("0.6B" if piccolo else "1.7B"), device_map="cpu", dtype=torch.float32)

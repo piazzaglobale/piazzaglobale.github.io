@@ -16,7 +16,7 @@ from copione import parlato, ELENCO, MUSICHE, QUI
 from video import FFMPEG
 
 VIS = 1240                    # la parte alta e' dell'immagine, sotto ci sono titolo e sottotitoli
-VEL = 1.07
+RITMO = 2.65                   # parole al secondo: una lettura lenta suona a pezzi, quindi si porta qui (senza esagerare)
 
 # ------------------------------------------------------------ voce -> tempi delle parole
 def pulisci(s): return re.sub(r"[^a-z0-9]", "", s.lower().translate(str.maketrans("àèéìòù", "aeeiou")))
@@ -82,6 +82,8 @@ def scegli_voce(frasi):
     voto, parole = [], sum(len(parlato(f).split()) for f in frasi)
     for p in sorted(x for x in glob.glob("voce/*.wav") if not x.endswith(".v.wav")):
         q = p[:-4] + ".v.wav"
+        d0 = len(subprocess.run([FFMPEG, "-loglevel", "error", "-i", p, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB", "-f", "s16le", "-ac", "1", "-ar", "8000", "-"], capture_output=True, check=True).stdout) / 16000
+        VEL = lim(RITMO * d0 / parole, 1.0, 1.22)
         subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", p, "-af",
             f"silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,atempo={VEL},highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2,loudnorm=I=-16:TP=-2:LRA=7", "-ar", "44100", "-ac", "1", q], check=True)
         d, s = trascrivi(q)
@@ -257,18 +259,43 @@ def classifica(im, t, dur, titolo_, righe, nota):
         I._testo_dx(d, 990, y - 2, ("+" if v > 0 else "−" if v < 0 else "") + numero(abs(v) * k, 1) + "%", font(52), c)
 
 @functools.lru_cache(maxsize=2)
-def schermata(nome):
-    s = Image.open(f"schermo/{nome}.png").convert("RGB"); return s.resize((560, int(s.height * 560 / s.width)), Image.LANCZOS)
-def sito(im, t, dur, pagina):
-    """La pagina vera del nostro sito che scorre dentro un telefono."""
-    s = schermata(pagina); alto = 790; k = molla(lim((t + .1) / .4)); y0 = 285 + (1 - k) * 110
+def schermata(nome, largo=500):
+    s = Image.open(f"schermo/{nome}.png").convert("RGB"); k = largo / s.width
+    try:
+        with open(f"schermo/{nome}.json") as f: tappe = [int(y * k) for y in json.load(f)["tappe"]]
+    except (OSError, ValueError, KeyError): tappe = [0, 0, 0]
+    return s.resize((largo, int(s.height * k)), Image.LANCZOS), tappe
+
+UTILE = [["", "Prezzi di oggi", "aggiornati ogni giorno"], ["", "Grafici chiari", "si leggono al volo"], ["", "Notizie spiegate", "in parole semplici"]]
+def sito(im, t, dur, pagina, perche, voci):
+    """Perche' il sito e' utile: la pagina vera in un telefono e tre vantaggi, accesi quando la voce li dice. voci: [(quando, titolo, sotto)]"""
+    voci = [(min(q, m), a, b) for (q, a, b), m in zip(voci, (.9, dur * .38, dur * .68))]   # la voce li elenca in fretta: ognuno resta sullo schermo il tempo di guardarlo
+    s, tappe = schermata(pagina); alto = 716; y0 = 366; oro = A.COLORI["oro"]
     im.paste(Image.blend(studio(), Image.new("RGB", (W, H), (30, 80, 190)), .22).crop((0, 0, W, VIS)), (0, 0), velo())
-    f = Image.new("RGB", (600, alto + 40), (16, 20, 32))
-    off = int(min(max(0, s.height - alto), 520) * esce(max(0, t - .7) / max(1, dur - .9)))
-    f.paste(s.crop((0, off, 560, off + alto)), (20, 20))
-    m = Image.new("L", f.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 599, alto + 39), radius=62, fill=255)
-    im.paste(f, (CX - 300, int(y0)), m)
-    ImageDraw.Draw(im).rounded_rectangle((CX - 300, y0, CX + 299, y0 + alto + 39), radius=62, outline=(150, 176, 224), width=5)
+    testo(im, perche, CX, 300, 58, BIANCO, largo=960, alfa=lim(t / .3))
+    # telefono: la pagina scorre fino al punto di cui parla la voce
+    x = 48 - (1 - esce(t / .45)) * 620; fondo = max(0, s.height - alto); off = 0
+    for (q, *_), y in zip(voci, tappe): off += (min(fondo, y) - off) * (lambda k: k * k * (3 - 2 * k))(lim((t - q) / .6))
+    f = Image.new("RGB", (530, alto + 30), (16, 20, 32)); f.paste(s.crop((0, int(off), 500, int(off) + alto)), (15, 15))
+    m = Image.new("L", f.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 529, alto + 29), radius=54, fill=255)
+    im.paste(f, (int(x), y0), m); d = ImageDraw.Draw(im, "RGBA")
+    d.rounded_rectangle((x, y0, x + 529, y0 + alto + 29), radius=54, outline=(150, 176, 224, 255), width=5)
+    attivo = max([i for i, v in enumerate(voci) if v[0] <= t], default=-1)
+    for i, (q, a, b) in enumerate(voci):
+        k = esce((t - .2 - i * .12) / .4); x = 604 + (1 - k) * 520; y = y0 + i * 212
+        if k <= 0: continue
+        acceso = i == attivo; detto = i <= attivo
+        d.rounded_rectangle((x, y, x + 428, y + 190), radius=30, fill=(24, 52, 112, 255) if acceso else (12, 22, 48, 255), outline=(oro if acceso else (70, 96, 150)) + (255,), width=5 if acceso else 2)
+        d.ellipse((x + 24, y + 28, x + 76, y + 80), fill=(VERDE if detto else (52, 70, 112)) + (255,))
+        d.line([(x + 37, y + 55), (x + 47, y + 66), (x + 64, y + 43)], fill=BIANCO + (255,), width=7, joint="curve")
+        for r, yy, dim, c, peso in ((a, y + 24, 46, BIANCO, None), (b, y + 108, 34, (206, 218, 242), "medio")):
+            sx = x + 94 if r == a else x + 28; posto = 428 - (sx - x) - 22; F = (lambda n: font(n, peso)) if peso else font
+            while F(dim).getlength(r) > posto: dim -= 1
+            d.text((sx, yy + (46 - dim) * .6 if r == a else yy), r, font=F(dim), fill=c)
+    k = molla(lim((t - .6) / .4)); z = 1 + .025 * math.sin(t * 5)
+    if k > .02:
+        cx, cy, q, h = 818, y0 + 696, 214 * k * z, 56 * k * z
+        d.rounded_rectangle((cx - q, cy - h, cx + q, cy + h), radius=h, fill=oro + (255,)); ImageDraw.Draw(im).text((cx, cy), "Link in bio", font=font(int(54 * k * z)), fill=SCURO, anchor="mm")
 
 # ------------------------------------------------------------ cornice, titolo in basso, sottotitoli
 def cornice(im, T, tot, v):
@@ -372,7 +399,9 @@ def scena(s, parole, t0, giorno, i, ultima):
     def cr(n): return f"Archivio · Foto: {ELENCO[n].get('breve', ELENCO[n]['autore'])}, {ELENCO[n]['licenza']}" if n else ""
     def fondo(im, t, D):
         if g.get("sfondo"): metti_foto(im, g["sfondo"], t, D, scuro=.72)
-    if ultima: return [(0, lambda im, t, D: sito(im, t, D, "pagina"), "")]
+    if ultima:
+        vv = [(q(x[0]) if x[0] else .8 + n * 1.5, x[1], x[2]) for n, x in enumerate(s.get("utile") or UTILE)]
+        return [(0, lambda im, t, D: sito(im, t, D, "pagina", s.get("perche") or "Capire l'economia è più facile", vv), "")]
     if g["tipo"] == "foto":
         nn = [(q(x[3]), x[0], x[1], C[x[2]]) for x in g.get("numeri", [])]
         def disegna(im, t, D, n, dopo):

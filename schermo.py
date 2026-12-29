@@ -13,7 +13,12 @@ if pagina == "briefing":                      # il briefing piu' recente gia' on
 os.makedirs("schermo", exist_ok=True)
 with sync_playwright() as p:
     b = p.chromium.launch()
-    g = b.new_context(viewport={"width": 390, "height": 1500}, device_scale_factor=2, is_mobile=True, locale="it-IT", timezone_id="Europe/Rome").new_page()
+    g = b.new_context(viewport={"width": 360, "height": 2000}, device_scale_factor=2, is_mobile=True, locale="it-IT", timezone_id="Europe/Rome").new_page()
     r = g.goto(SITO + pagina); g.wait_for_timeout(6000)
     if not r or r.status != 200: raise SystemExit(f"Pagina {pagina} non disponibile")
-    g.screenshot(path="schermo/pagina.png"); print("pagina mostrata:", pagina)
+    # solo quello che serve a chi guarda: via i pulsanti di condivisione e il menu
+    g.add_style_tag(content=".share,.top .nav,.crumb,.tgbox{display:none!important}"); g.wait_for_timeout(500)
+    tappe = g.evaluate("""() => { const y = s => { const e = document.querySelector(s); return e ? Math.max(0, (e.closest('.box') || e).getBoundingClientRect().top + scrollY - 14) * 2 : null };
+        const a = y('.phead') ?? 0, b = y('.tv') ?? a + 700, c = y('.ff') ?? b + 700; return [a, b, c] }""")
+    with open("schermo/pagina.json", "w") as f: json.dump({"tappe": tappe}, f)
+    print("tappe", tappe); g.screenshot(path="schermo/pagina.png"); print("pagina mostrata:", pagina)

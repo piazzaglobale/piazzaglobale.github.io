@@ -55,8 +55,13 @@ def controlla(c, percorso=""):
     if not 5 <= len(sc) <= 8: e.append("scene: da 5 a 8")
     tutto = " ".join(parlato(s.get("voce", "")) for s in sc)
     n = len(tutto.split())
-    if not 60 <= n <= 92: e.append(f"testo parlato: {n} parole, devono essere 60-92")
+    if not 60 <= n <= 100: e.append(f"testo parlato: {n} parole, devono essere 60-100")
     if "link in bio" not in sc[-1].get("voce", "").lower(): e.append("l'ultima scena deve finire con 'link in bio'")
+    if len(sc[-1].get("perche", "")) > 36: e.append("ultima scena, perche: massimo 36 caratteri")
+    ut = sc[-1].get("utile")
+    if ut is not None:
+        if len(ut) != 3 or any(len(x) != 3 or len(x[1]) > 18 or len(x[2]) > 28 for x in ut): e.append("ultima scena, utile: 3 voci [parola detta, vantaggio max 18, spiegazione max 28]")
+        elif any(x[0].lower() not in parlato(sc[-1].get("voce", "")).lower() for x in ut): e.append("ultima scena, utile: la parola detta deve essere nella voce")
     if re.search(CONSIGLI, (tutto + " " + c["titolo_post"] + " " + " ".join(c["punti"])).lower()): e.append("niente consigli: togli compra/vendi/investi")
     if not sc[0].get("titolo"): e.append("la prima scena deve avere il titolo")
     for i, s in enumerate(sc, 1):

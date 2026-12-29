@@ -1,0 +1,86 @@
+name: Video parlati
+# Dal copione scritto col briefing (notiziario/AAAA-MM-GG-notizia.json o -mercati.json) al video con voce, foto e grafici.
+# Se qualcosa fallisce non succede nulla: esce il video automatico gia' programmato.
+on:
+  push:
+    branches: [main, nuovi-video]
+    paths: ["notiziario/*.json"]
+permissions:
+  contents: write
+concurrency:
+  group: video-parlati
+  cancel-in-progress: false
+jobs:
+  scegli:
+    runs-on: ubuntu-latest
+    outputs: { file: "${{ steps.x.outputs.file }}" }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 2 }
+      - id: x
+        run: |
+          F=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'notiziario/*.json' | python3 -c "import sys, json; print(json.dumps(sys.stdin.read().split()))")
+          echo "file=$F" >> "$GITHUB_OUTPUT"; echo "$F"
+  voce:                      # cinque registrazioni in parallelo: il montaggio tiene la piu' fedele al testo
+    needs: scegli
+    if: needs.scegli.outputs.file != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJson(needs.scegli.outputs.file) }}
+        seme: [1, 2, 3, 4, 5]
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 copione.py controlla "${{ matrix.file }}" && echo "N=$(basename "${{ matrix.file }}" .json)" >> "$GITHUB_ENV"
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq sox
+          pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install -q qwen-tts soundfile
+          python voce.py "${{ matrix.file }}" ${{ matrix.seme }}
+      - uses: actions/upload-artifact@v4
+        with: { name: "voce-${{ env.N }}-${{ matrix.seme }}", path: voce/, retention-days: 3 }
+  video:
+    needs: [scegli, voce]
+    if: ${{ !cancelled() && needs.scegli.outputs.file != '[]' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        file: ${{ fromJson(needs.scegli.outputs.file) }}
+    env: { COPIONE: "${{ matrix.file }}" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: echo "N=$(basename "$COPIONE" .json)" >> "$GITHUB_ENV"
+      - uses: actions/download-artifact@v4
+        with: { pattern: "voce-${{ env.N }}-*", path: voce, merge-multiple: true }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - name: Programmi
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter
+          pip install -q faster-whisper pillow imageio-ffmpeg numpy playwright
+          playwright install --with-deps chromium > /dev/null
+      - name: Montaggio
+        run: |
+          python schermo.py "$COPIONE"
+          python notiziario.py monta "$COPIONE"
+          F=$(python -c "import imageio_ffmpeg as i; print(i.get_ffmpeg_exe())")
+          $F -loglevel error -y -i pronto/video.mp4 -vf "fps=1.25,scale=270:-1,tile=9x5" -frames:v 1 pronto/foglio.jpg
+          $F -hide_banner -i pronto/video.mp4 -af ebur128=peak=true -f null - 2>&1 | tail -14
+          cat pronto/didascalia.txt
+      - uses: actions/upload-artifact@v4
+        with: { name: "video-${{ env.N }}", path: pronto/, retention-days: 20 }
+      - name: Consegna a Buffer
+        if: github.ref == 'refs/heads/main'
+        env: { BUFFER_API_KEY: "${{ secrets.BUFFER_API_KEY }}", GH_TOKEN: "${{ github.token }}" }
+        run: |
+          grep -qi '^si' notiziario/attivo.txt || { echo "Nuovo stile in prova: nulla consegnato a Buffer."; exit 0; }
+          cp pronto/video.mp4 "$N.mp4"
+          gh release view video > /dev/null 2>&1 || gh release create video --prerelease --title "Video" --notes "File dei video pubblicati sui social di Piazza Globale."
+          gh release upload video "$N.mp4" --clobber
+          python notiziario_buffer.py "https://github.com/$GITHUB_REPOSITORY/releases/download/video/$N.mp4"

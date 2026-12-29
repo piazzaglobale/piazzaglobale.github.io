@@ -1,0 +1,420 @@
+{
+ "aereo-pista": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Aerei di linea in aeroporto",
+  "x": 0.45,
+  "y": 0.5,
+  "dim": [
+   1024,
+   683
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "borsa-schermo": {
+  "autore": "*_* (Flickr)",
+  "licenza": "CC BY 2.0",
+  "cosa": "Schermo con quotazioni di Borsa",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1024,
+   683
+  ]
+ },
+ "caccia": {
+  "autore": "Doppeladler",
+  "licenza": "CC BY 2.0",
+  "cosa": "Caccia Eurofighter in volo",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1024,
+   942
+  ]
+ },
+ "caccia-2": {
+  "autore": "max.pfandl",
+  "licenza": "CC BY 2.0",
+  "cosa": "Caccia Eurofighter, altra vista",
+  "x": 0.55,
+  "y": 0.5,
+  "dim": [
+   1023,
+   614
+  ]
+ },
+ "case": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Quartiere di case dall'alto, USA",
+  "x": 0.5,
+  "y": 0.7,
+  "dim": [
+   1024,
+   683
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "congresso-usa": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Campidoglio USA dall'alto, Washington",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   2196,
+   1500
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "contatori-gas": {
+  "autore": "mxmstryo",
+  "licenza": "CC BY 2.0",
+  "cosa": "Contatori del gas",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1024,
+   680
+  ]
+ },
+ "eolico-giorno": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Parco eolico, California",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1536,
+   1024
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "eolico-tramonto": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Pale eoliche al tramonto",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1536,
+   1198
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "fabbrica-auto": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Catena di montaggio di automobili",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1536,
+   1024
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "fabbrica-operai": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Operai in una fabbrica di auto",
+  "x": 0.55,
+  "y": 0.5,
+  "dim": [
+   1536,
+   1024
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "fumo-incendio": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Fumo di un incendio boschivo sopra un lago",
+  "x": 0.4,
+  "y": 0.5,
+  "dim": [
+   2062,
+   1375
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "hormuz-spazio": {
+  "autore": "NASA",
+  "licenza": "pubblico dominio",
+  "cosa": "Stretto di Hormuz visto dallo spazio",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1500,
+   1500
+  ]
+ },
+ "italia-notte": {
+  "autore": "NASA",
+  "licenza": "pubblico dominio",
+  "cosa": "L'Italia di notte vista dallo spazio",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1000,
+   1500
+  ]
+ },
+ "miami": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Grattacieli di Miami, Florida",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1024,
+   683
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "milano-notte": {
+  "autore": "NASA",
+  "licenza": "pubblico dominio",
+  "cosa": "Luci di una grande citta' di notte dallo spazio (non nominare la citta')",
+  "x": 0.4,
+  "y": 0.5,
+  "dim": [
+   1920,
+   1314
+  ]
+ },
+ "nave-gas": {
+  "autore": "kenhodge13",
+  "licenza": "CC BY 2.0",
+  "cosa": "Nave che trasporta gas liquefatto",
+  "x": 0.52,
+  "y": 0.5,
+  "dim": [
+   1024,
+   768
+  ]
+ },
+ "nave-gas-2": {
+  "autore": "kenhodge13",
+  "licenza": "CC BY 2.0",
+  "cosa": "Nave che trasporta gas liquefatto, altra vista",
+  "x": 0.62,
+  "y": 0.5,
+  "dim": [
+   1024,
+   768
+  ]
+ },
+ "new-york-giorno": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Grattacieli di New York di giorno",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1024,
+   768
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "new-york-sera": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Grattacieli di New York al tramonto",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1024,
+   768
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "nyse-sala": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Sala contrattazioni della Borsa di New York, anni passati",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   2241,
+   1500
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "petrolio-pompa": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Pompa di petrolio in primo piano",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1431,
+   1500
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "petrolio-tramonto": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Fila di pompe di petrolio, Nord Dakota",
+  "x": 0.6,
+  "y": 0.5,
+  "dim": [
+   1024,
+   598
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "piazza-affari": {
+  "autore": "corno.fulgur75",
+  "licenza": "CC BY 2.0",
+  "cosa": "Palazzo della Borsa, Piazza Affari a Milano",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1024,
+   683
+  ]
+ },
+ "ponte-porto": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Ponte sul fiume Savannah, zona portuale USA",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   2172,
+   1448
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "raffineria-costa": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Depositi di una raffineria sul mare, Houston",
+  "x": 0.6,
+  "y": 0.5,
+  "dim": [
+   1660,
+   1181
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "raffineria-notte": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Raffineria di petrolio in Texas, luci della sera",
+  "x": 0.55,
+  "y": 0.5,
+  "dim": [
+   1840,
+   1228
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "razzo-notte": {
+  "autore": "NASA",
+  "licenza": "pubblico dominio",
+  "cosa": "Razzo sulla rampa di notte",
+  "x": 0.6,
+  "y": 0.7,
+  "dim": [
+   1104,
+   1500
+  ]
+ },
+ "termostato": {
+  "autore": "CORGI HomePlan",
+  "licenza": "CC BY 2.0",
+  "cosa": "Termostato del riscaldamento di casa",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1023,
+   681
+  ]
+ },
+ "terra": {
+  "autore": "NASA",
+  "licenza": "pubblico dominio",
+  "cosa": "La Terra dallo spazio, lato Americhe, con un uragano",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1500,
+   1500
+  ]
+ },
+ "tesoro-usa": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Ministero del Tesoro USA, Washington",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1882,
+   1500
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "traffico": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Autostrada piena di auto",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1840,
+   1228
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "treno-carbone": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Treni merci carichi di carbone",
+  "x": 0.6,
+  "y": 0.5,
+  "dim": [
+   1024,
+   683
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "treno-merci": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Locomotiva di un treno merci",
+  "x": 0.45,
+  "y": 0.5,
+  "dim": [
+   1024,
+   696
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ },
+ "uragano": {
+  "autore": "NASA",
+  "licenza": "pubblico dominio",
+  "cosa": "Uragano visto dallo spazio",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1920,
+   1078
+  ]
+ },
+ "zecca-usa": {
+  "autore": "Carol M. Highsmith, Library of Congress",
+  "licenza": "pubblico dominio",
+  "cosa": "Sede della Zecca degli Stati Uniti, Washington",
+  "x": 0.5,
+  "y": 0.5,
+  "dim": [
+   1537,
+   1197
+  ],
+  "breve": "C. M. Highsmith, LoC"
+ }
+}

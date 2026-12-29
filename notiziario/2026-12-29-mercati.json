@@ -1,0 +1,133 @@
+{
+ "giorno": "2026-12-29",
+ "tipo": "mercati",
+ "umore": "energia",
+ "colore": "oro",
+ "titolo_post": "L'oro ha perso il 17% nell'anno delle guerre 📉",
+ "punti": [
+  "Oro: anno peggiore dal 2013",
+  "Bitcoin: −44% da inizio anno",
+  "Petrolio +48%, Borsa di Milano +14%"
+ ],
+ "domanda": "Tu quale ti aspettavi in cima alla classifica?",
+ "hashtag": "#oro #borsa #bitcoin #economia #finanza #imparacontiktok",
+ "fonti": [
+  "Yahoo Finance (chiusure del 28 dicembre)",
+  "Cointelegraph",
+  "The Guardian"
+ ],
+ "pagina": "prezzo-oro-oggi.html",
+ "scene": [
+  {
+   "voce": "Nell'anno delle guerre, l'oro ha perso il {17%|diciassette per cento}. È l'anno peggiore dal {2013|duemilatredici}.",
+   "titolo": [
+    "MERCATI",
+    "L'oro scende nell'anno delle guerre"
+   ],
+   "visuale": {
+    "tipo": "grafico",
+    "simbolo": "GC=F",
+    "titolo": "Il prezzo dell'oro nel 2026",
+    "da": "2025-12-31",
+    "unita": " $",
+    "dec": 0,
+    "nota": "Dollari per oncia, chiusure · Yahoo Finance"
+   }
+  },
+  {
+   "voce": "A gennaio un'oncia costava più di {5.300|cinquemilatrecento} dollari. Lunedì, circa {3.600|tremilaseicento}.",
+   "visuale": {
+    "tipo": "foto",
+    "foto": "zecca-usa",
+    "numeri": [
+     [
+      "5.300 $",
+      "il massimo di gennaio",
+      "oro",
+      "5.300"
+     ],
+     [
+      "3.600 $",
+      "lunedì 28 dicembre",
+      "rosso",
+      "3.600"
+     ]
+    ]
+   }
+  },
+  {
+   "voce": "Perché? La banca centrale americana ha alzato i tassi, e le obbligazioni rendono di più. L'oro invece non paga interessi.",
+   "titolo": [
+    "PERCHÉ",
+    "I tassi americani sono saliti"
+   ],
+   "visuale": {
+    "tipo": "foto",
+    "foto": "tesoro-usa",
+    "foto2": "nyse-sala",
+    "cambia": "obbligazioni"
+   }
+  },
+  {
+   "voce": "Al bitcoin è andata ancora peggio: {−44%|meno quarantaquattro per cento}.",
+   "visuale": {
+    "tipo": "foto",
+    "foto": "new-york-sera",
+    "numeri": [
+     [
+      "−44%",
+      "bitcoin da inizio anno",
+      "rosso",
+      "44"
+     ]
+    ]
+   },
+   "titolo": [
+    "BITCOIN",
+    "È andata ancora peggio"
+   ]
+  },
+  {
+   "voce": "E chi ha vinto? Il petrolio, {+48%|più quarantotto per cento}, e la Borsa di Milano, {+14%|più quattordici per cento}.",
+   "titolo": [
+    "LA CLASSIFICA",
+    "Chi sale e chi scende nel 2026"
+   ],
+   "visuale": {
+    "tipo": "classifica",
+    "titolo": "Il 2026 in una classifica",
+    "nota": "Dal 31 dic 2025 al 28 dic 2026 · Yahoo Finance",
+    "sfondo": "petrolio-tramonto",
+    "righe": [
+     [
+      "Petrolio (Brent)",
+      48.1
+     ],
+     [
+      "Borsa di Milano",
+      14.4
+     ],
+     [
+      "Wall Street (S&P 500)",
+      8.4
+     ],
+     [
+      "Oro",
+      -17.0
+     ],
+     [
+      "Bitcoin",
+      -44.0
+     ]
+    ]
+   }
+  },
+  {
+   "voce": "I prezzi di oggi sono gratis sul nostro sito: link in bio.",
+   "titolo": [
+    "GRATIS OGNI GIORNO",
+    "Il prezzo dell'oro sul nostro sito"
+   ]
+  }
+ ]
+}

@@ -279,6 +279,9 @@ def main():
                 if "maximum number of posts" in str(ex):   # limite giornaliero del social (YouTube: 1): non è un guasto
                     print(f"{v['nome']} su {serv}: limite giornaliero raggiunto, salto.")
                     continue
+                if "not available on the Free plan" in str(ex):   # Buffer gratis, dal 29/12/2026, a volte rifiuta YouTube
+                    print(f"{v['nome']} su {serv}: non compreso nel piano gratuito di Buffer, salto.")
+                    continue
                 errori += 1
                 print(f"{v['nome']} su {serv}: ERRORE {ex}")
         for cid, serv, nome in elenco:

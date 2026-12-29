@@ -12,6 +12,15 @@ ANTICIPO = 8                                   # minuti prima dell'uscita oltre 
 NOSTRI = ("#imparacontiktok", "#shorts", "#reels")    # i post creati dall'automazione hanno sempre uno di questi hashtag
 
 
+def carica(chiave, url, nome):
+    """Buffer a volte non riesce a prendere il file al primo colpo."""
+    for n in range(4):
+        try: return carica_video(chiave, url, nome)
+        except RuntimeError as ex:
+            if n == 3 or "HTTP 5" not in str(ex): raise
+            print("Buffer non ha preso il video, riprovo:", ex); time.sleep(20 * (n + 1))
+
+
 def post_in_fascia(chiave, canale, quando):
     """Post ancora da pubblicare di un canale, nello stesso minuto."""
     d = graphql('query { posts(first: 40, input: { organizationId: "%s", filter: { status: [scheduled], channelIds: ["%s"] }, '
@@ -80,7 +89,7 @@ def main():
     with open("pronto/dati.json", encoding="utf-8") as f: dati = json.load(f)
     with open("pronto/didascalia.txt", encoding="utf-8") as f: testo = f.read().strip()
     if bozza:
-        quando = datetime.datetime.now(ROMA) + datetime.timedelta(days=60); asset = carica_video(chiave, url, "prova.mp4"); print("video accettato da Buffer")
+        quando = datetime.datetime.now(ROMA) + datetime.timedelta(days=60); asset = carica(chiave, url, "prova.mp4"); print("video accettato da Buffer")
         for c, s, _ in canali(chiave):
             for st in ((False, True) if s == "instagram" else (False,)):
                 p = None
@@ -94,7 +103,7 @@ def main():
     if not attivo: print("Nuovo stile in prova: nulla consegnato a Buffer."); return
     uscita = datetime.datetime.combine(datetime.date.fromisoformat(dati["giorno"]), datetime.time(*USCITE[dati["tipo"]]), ROMA)
     if datetime.datetime.now(ROMA) > uscita - datetime.timedelta(minutes=ANTICIPO): print("Troppo tardi per questa uscita: resta il video di riserva."); return
-    asset = carica_video(chiave, url, f"{dati['giorno']}-{dati['tipo']}.mp4"); fatti, errori = [], 0
+    asset = carica(chiave, url, f"{dati['giorno']}-{dati['tipo']}.mp4"); fatti, errori = [], 0
     storia_alle = uscita + datetime.timedelta(minutes=STORIA_DOPO)
     for c, s, _ in canali(chiave):
         for st in ((False, True) if s == "instagram" else (False,)):
@@ -102,6 +111,7 @@ def main():
             try: consegna(chiave, c, s, tx, asset, q, st); fatti.append((c, s, tx, q, st))
             except Exception as ex:
                 if "maximum number of posts" in str(ex): print(f"{s}: limite giornaliero raggiunto, salto."); continue
+                if "not available on the Free plan" in str(ex): print(f"{s}: non compreso nel piano gratuito di Buffer, salto."); continue
                 errori += 1; print(f"{s}: ERRORE {ex}")
     time.sleep(240)
     for x in fatti:

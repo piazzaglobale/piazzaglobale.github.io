@@ -15,12 +15,14 @@ SERIE = {"depositi_bce": "FM/D.U2.EUR.4F.KR.DFR.LEV",            # tasso BCE sui
          "mutui": "MIR/M.IT.B.A2C.A.R.A.2250.EUR.N",              # nuovi mutui casa, famiglie, Italia
          "mutui_fissi": "MIR/M.IT.B.A2C.P.R.A.2250.EUR.N",        # … tasso fermo per oltre 10 anni
          "mutui_variabili": "MIR/M.IT.B.A2C.F.R.A.2250.EUR.N",    # … tasso fermo per meno di 1 anno
+         "prestiti": "MIR/M.IT.B.A2B.A.R.A.2250.EUR.N",           # nuovi prestiti al consumo, famiglie, Italia (tasso senza spese)
+         "prestiti_taeg": "MIR/M.IT.B.A2B.A.C.A.2250.EUR.N",      # … TAEG, spese comprese
          "vincolati": "MIR/M.IT.B.L22.A.R.A.2250.EUR.N",          # nuovi depositi con scadenza, famiglie, Italia
          "conti": "MIR/M.IT.B.L21.A.R.A.2250.EUR.N",              # conti correnti, famiglie, Italia
          "btp10": "IRS/M.IT.L.L40.CI.0000.EUR.N.Z",               # titoli di Stato a 10 anni, media del mese
          "bund10": "IRS/M.DE.L.L40.CI.0000.EUR.N.Z"}
 RISERVA = {"depositi_bce": (2.75, "2026-12-30"), "euribor3": (2.787, "2026-11"), "mutui": (3.7, "2026-10"), "mutui_fissi": (3.75, "2026-10"),
-           "mutui_variabili": (3.48, "2026-10"), "vincolati": (3.14, "2026-10"), "conti": (0.26, "2026-10"), "btp10": (4.497, "2026-11"), "bund10": (3.293, "2026-11")}
+           "mutui_variabili": (3.48, "2026-10"), "prestiti": (9.29, "2026-10"), "prestiti_taeg": (10.84, "2026-10"), "vincolati": (3.14, "2026-10"), "conti": (0.26, "2026-10"), "btp10": (4.497, "2026-11"), "bund10": (3.293, "2026-11")}
 FONTE = '<a href="https://data.ecb.europa.eu" target="_blank" rel="noopener">BCE</a>'
 # Regole fiscali italiane, controllate a dicembre 2026
 TASSE, TASSE_STATO, BOLLO, BOLLO_CONTO, SOGLIA_CONTO = 0.26, 0.125, 0.002, 34.2, 5000
@@ -49,7 +51,7 @@ def tasso(quot, k):
 
 # ---------------------------------------------------------------- conti (gli stessi di piazza.js)
 def rata(capitale, tasso_annuo, anni):
-    n, r = anni * 12, tasso_annuo / 1200
+    n, r = round(anni * 12), tasso_annuo / 1200
     return capitale / n if r == 0 else capitale * r / (1 - (1 + r) ** -n)
 
 
@@ -92,6 +94,19 @@ def box(G, nome, quot):
             [G.numero(t, 1, "it") + "%"] + [G.numero(rata(100000, t, a), 0, "it") + " €" for a in anni] for t in tassi]),
             "Rata costante, solo capitale e interessi. Per 150.000 € moltiplica per 1,5; per 200.000 € per 2.")
         return medi + rate
+    if nome == "rata-prestito":
+        durate = (24, 36, 48, 60, 84)
+        medi = _card("Tassi medi dei nuovi prestiti in Italia", _tabella(["Tipo", "Media"], [["Tasso senza spese", perc("prestiti")], ["TAEG, con le spese", perc("prestiti_taeg")]]),
+                     f"Prestiti al consumo alle famiglie, media di {mese('prestiti')}, fonte {FONTE}. Sono medie, non offerte.")
+        rate = _card("Rata al mese per 10.000 €", _tabella(["Tasso"] + [f"{m} mesi" for m in durate], [
+            [f"{t}%"] + [G.numero(rata(10000, t, m / 12), 0, "it") + " €" for m in durate] for t in (5, 7, 9, 11, 13)]),
+            "Solo capitale e interessi. Per 5.000 € dividi per 2; per 20.000 € moltiplica per 2.")
+        return medi + rate
+    if nome == "obiettivo":
+        anni = (1, 2, 3, 5, 10)
+        return _card("Quanto mettere da parte ogni mese", _tabella(["Obiettivo"] + ["1 anno"] + [f"{a} anni" for a in anni[1:]], [
+            [G.numero(c, 0, "it") + " €"] + [G.numero(c / a / 12, 0, "it") + " €" for a in anni] for c in (1000, 3000, 5000, 10000, 20000)]),
+            "Partendo da zero e senza interessi.")
     if nome == "diecimila-euro":
         righe = [[n, perc(k)] + [G.numero(netto(10000, a, round(tasso(quot, k)[0], 2), tipo), 0, "it") + " €" for a in (1, 5, 10)]
                  for n, k, tipo in (("Conto corrente", "conti", "conto"), ("Deposito vincolato", "vincolati", "vincolato"), ("Titoli di Stato", "btp10", "stato"))]

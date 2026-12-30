@@ -16,6 +16,7 @@ import urllib.parse
 from datetime import datetime, timedelta, timezone
 
 import analisi
+import calcolatori as CL
 import config_sito as C
 import guide as GD
 import immagini
@@ -686,7 +687,7 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
     ads = (f'<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client={e(C.ADSENSE_CLIENT)}" '
            f'crossorigin="anonymous"></script>') if C.ADSENSE_CLIENT else ""
     voci = "".join(f'<a href="{rel(cur, percorso(L, k))}"{" class=on aria-current=page" if k == attiva else ""}>{t["nav"][k]}</a>'
-                   for k in ("home", "mercati", "oggi", "notizie", "briefing", "guide", "chi") if k in t["nav"])
+                   for k in ("home", "calcolatori", "mercati", "oggi", "notizie", "briefing", "guide", "chi") if k in t["nav"])
     conta = (f'<script data-goatcounter="https://{e(C.GOATCOUNTER)}.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>'
              if getattr(C, "GOATCOUNTER", "") else "")
     # anteprima dei link condivisi (immagine rigenerata a ogni aggiornamento, ?v= per evitare copie vecchie)
@@ -739,7 +740,7 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
   <div class="wrap">
     <div class="foot-grid">
       <div><a class="logo" href="{rel(cur, percorso(L, "home"))}"><span class="logo-m" aria-hidden="true"></span><span>{e(C.NOME_SITO)}</span></a><p>{e(t["descrizione"])}</p></div>
-      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{f'<br><a href="{rel(cur, percorso(L, "guide"))}">Guide</a><br><a href="{rel(cur, PB.PERCHE)}">Perché la Borsa si muove oggi</a><br><a href="{rel(cur, PB.CALENDARIO)}">Calendario Borsa {PB.ANNO}</a>' if L == "it" else ""}<br><a href="{rel(cur, percorso(L, "widget"))}">{"Widget gratuito per il tuo sito" if L == "it" else "Free widget for your site"}</a><br><a href="{rel(cur, TX.CARTELLA[L] + "feed.xml")}">RSS</a></p></div>
+      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{f'<br><a href="{rel(cur, percorso(L, "guide"))}">Guide</a><br><a href="{rel(cur, CL.PAGINA)}">Calcolatori gratuiti</a><br><a href="{rel(cur, PB.PERCHE)}">Perché la Borsa si muove oggi</a><br><a href="{rel(cur, PB.CALENDARIO)}">Calendario Borsa {PB.ANNO}</a>' if L == "it" else ""}<br><a href="{rel(cur, percorso(L, "widget"))}">{"Widget gratuito per il tuo sito" if L == "it" else "Free widget for your site"}</a><br><a href="{rel(cur, TX.CARTELLA[L] + "feed.xml")}">RSS</a></p></div>
       <div><strong>{t["legali_l"]}</strong><p><a href="{rel(cur, percorso(L, "chi"))}">{t["chi_l"]}</a><br><a href="{rel(cur, percorso(L, "legali"))}">{t["legali_l"]}</a><br><a href="{rel(cur, percorso(L, "privacy"))}">{t["privacy_l"]}</a></p><strong>{"Seguici" if L == "it" else "Follow us"}</strong><p>{tg_link("", "Telegram")}{link_social()}</p></div>
       <div><strong>{t["foot_fonti"]}</strong><p>{t["fonti_txt"]} · Crypto: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Fear &amp; Greed: <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a> · Charts: <a href="https://www.tradingview.com" target="_blank" rel="noopener">TradingView</a> · <a href="https://www.gdeltproject.org" target="_blank" rel="noopener">GDELT</a> · Translation: <a href="https://www.argosopentech.com" target="_blank" rel="noopener">Argos Translate</a></p></div>
     </div>
@@ -851,6 +852,7 @@ def home(L, eventi, monete, fg, brief):
 {nastro(L, monete) or ticker(L)}
 <main class="wrap">
   {intestazione(t["hero"], e(t["sottotitolo"]) + ".", destra)}
+  {CL.box_home(sys.modules[__name__], cur) if L == "it" else ""}
   {tiles}
   <div class="layout">
     <div class="col">
@@ -1289,7 +1291,7 @@ def url_guida(g):
     return "guide/" + g["file"]
 
 
-def calcolatore(tipo, quot):
+def calcolatore(tipo, quot, cur=""):
     """Piccoli calcolatori delle guide: i conti li fa piazza.js nel browser."""
     cambio = (quot.get("yahoo:EURUSD=X") or (None,))[0]
     oro = (quot.get("yahoo:GC=F") or (None,))[0]
@@ -1324,13 +1326,20 @@ def calcolatore(tipo, quot):
                                                          ("d", "Tasso deposito vincolato (%)", tt("vincolati"), 0.1), ("s", "Tasso titoli di Stato (%)", tt("btp10"), 0.1),
                                                          ("i", "Inflazione annua (%)", 2, 0.1)],
                          "Si parte dai tassi medi in Italia, ma puoi cambiarli. Conto teorico: tasso fermo, interessi reinvestiti, titoli tenuti fino alla scadenza. Non è un consiglio.")
+    campi["prestito"] = ("Calcola la rata del prestito", [("c", "Importo del prestito (€)", 10000, 500), ("t", "TAN, tasso annuo (%)", tt("prestiti"), 0.1), ("a", "Durata (mesi)", 60, 6)],
+                         "Si parte dal tasso medio dei nuovi prestiti in Italia: scrivi il TAN della tua offerta. Spese e assicurazione non sono comprese: per quelle guarda il TAEG.")
+    campi["obiettivo"] = ("Quanto devi mettere da parte", [("f", "Cifra da raggiungere (€)", 10000, 500), ("c", "Hai già da parte (€)", 0, 100), ("a", "Anni", 5, 1),
+                                                           ("t", "Rendimento netto annuo (%)", 0, 0.1)],
+                          "Con 0% i soldi restano fermi. Se scrivi un rendimento, è un'ipotesi costante: quello vero può essere diverso e non è garantito.")
     if tipo not in campi:
         return ""
     titolo, voci, nota = campi[tipo]
     inp = "".join(f'<label><span>{e(n)}</span><input type="number" inputmode="decimal" name="{k}" value="{v}" min="0" step="any"></label>'
                   for k, n, v, _ in voci)
     return (f'<section class="card calc" data-calc="{tipo}"><h2 class="h">{e(titolo)}</h2><div class="calc-in">{inp}</div>'
-            f'<div class="calc-out" aria-live="polite"></div><p class="note">{e(nota)}</p></section>')
+            f'<div class="calc-out" aria-live="polite"></div>'
+            f'<div class="share"><a class="sh sh-wa calc-wa" data-url="{e(C.URL_SITO.rstrip("/") + "/" + cur)}" target="_blank" rel="noopener" hidden>Manda il risultato su WhatsApp</a></div>'
+            f'<p class="note">{e(nota)}</p></section>')
 
 
 def scheda_guida(g, cur, livello="h3"):
@@ -1374,7 +1383,7 @@ def pagina_guida(g, quot, con_video):
   <h1 class="pt">{e(g["titolo"])}</h1>
   <section class="card risp"><strong>In breve</strong><p>{e(g["breve"])}</p></section>
   {adesso}
-  {calcolatore(g.get("calcolo"), quot)}
+  {calcolatore(g.get("calcolo"), quot, cur)}
   {TS.box(sys.modules[__name__], g["nome"], quot)}
   {annuncio("alto", L)}
   <article class="doc">{vid}{markdown(g["testo"]).replace("<h3>", "<h2>").replace("</h3>", "</h2>").replace("<h4>", "<h3>").replace("</h4>", "</h3>")}</article>
@@ -1580,6 +1589,8 @@ def main():
     con_video = video_guide(os.path.join(OUT, "guide", "video"))
     scrivi(percorso("it", "guide"), indice_guide())
     pagine_sitemap.append(percorso("it", "guide"))
+    scrivi(CL.PAGINA, CL.pagina(sys.modules[__name__]))
+    pagine_sitemap.append(CL.PAGINA)
     for g in GD.GUIDE:
         scrivi(url_guida(g), pagina_guida(g, quot, g["nome"] in con_video))
         pagine_sitemap.append(url_guida(g))

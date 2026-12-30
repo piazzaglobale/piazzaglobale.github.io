@@ -500,6 +500,76 @@ Le domande utili sono due: quando mi serviranno questi soldi, e cosa succede se 
              ("Conviene lasciare 10.000 euro sul conto corrente?", "Dipende da quanto ti servono a portata di mano. Con un tasso vicino allo zero il bollo di 34,20 euro può superare gli interessi, e l'inflazione riduce il potere d'acquisto."),
              ("I buoni fruttiferi postali come sono tassati?", "Come i titoli di Stato, al 12,5%. Per stimarli puoi scrivere il loro tasso nella casella dei titoli di Stato: il bollo può essere diverso.")],
      "collegate": ["interesse-composto", "inflazione", "rata-mutuo"]},
+
+    {"nome": "rata-prestito", "file": "calcolo-rata-prestito.html", "calcolo": "prestito", "data": "2026-12-30",
+     "titolo": "Calcolo rata prestito: calcolatore e costo totale",
+     "descr": "Calcola gratis la rata di un prestito personale: importo, tasso e mesi. Con i tassi medi in Italia dai dati BCE e la differenza tra TAN e TAEG.",
+     "breve": "Una rata bassa può nascondere un prestito più caro. Guarda sempre due numeri: quanto restituisci in tutto e il TAEG, che comprende le spese.",
+     "testo": """## Rata bassa o prestito che costa meno?
+Esempio con 10.000 euro al 9%:
+
+| Durata | Rata al mese | Interessi totali |
+|---|---|---|
+| 36 mesi | 318 € | circa 1.448 € |
+| 60 mesi | circa 208 € | circa 2.455 € |
+| 84 mesi | circa 161 € | circa 3.515 € |
+
+Con 84 mesi la rata è circa la metà rispetto a 36, ma gli interessi sono più del doppio.
+
+## TAN e TAEG: che differenza c'è
+- **TAN**: è il tasso degli interessi. Serve per calcolare la rata, ed è quello da scrivere nel calcolatore.
+- **TAEG**: comprende anche le spese obbligatorie, per esempio istruttoria e incasso delle rate. È il numero giusto per confrontare due offerte con lo stesso importo e la stessa durata.
+
+Un prestito "a TAN zero" può quindi avere un TAEG più alto di zero: gli interessi non ci sono, ma le spese sì.
+
+## Cosa controllare prima di firmare
+- **L'importo totale dovuto**, cioè tutto quello che restituirai.
+- **L'assicurazione**: chiedi se è facoltativa e quanto cambia la rata senza.
+- **Cosa succede se salti una rata**: interessi di mora e altre spese sono scritti nel contratto.
+- **Il modulo europeo con le informazioni di base**: te lo devono dare prima della firma e serve proprio per confrontare le offerte.
+
+## Se cambi idea o vuoi finire prima
+Per i normali prestiti al consumo ci sono **14 giorni** per ripensarci dopo la firma, restituendo i soldi ricevuti e gli interessi maturati. Puoi anche chiudere il prestito in anticipo: in alcuni casi è previsto un piccolo compenso per la banca, indicato nel contratto.
+
+Il prestito per comprare casa segue regole diverse: per quello c'è il [calcolatore del mutuo](calcolo-rata-mutuo.html). Se invece la spesa può aspettare, guarda [quanto dovresti mettere da parte ogni mese](quanto-risparmiare-al-mese.html).""",
+     "faq": [("Quanto si paga al mese per un prestito di 10.000 euro?", "Dipende da tasso e durata. Al 9% sono circa 208 euro al mese per 60 mesi, oppure 318 euro per 36 mesi, spese escluse."),
+             ("Meglio guardare il TAN o il TAEG?", "Per confrontare le offerte il TAEG, perché comprende anche le spese obbligatorie. Il TAN serve a calcolare la rata."),
+             ("Si può estinguere un prestito in anticipo?", "Sì, in tutto o in parte. In alcuni casi la banca può chiedere un piccolo compenso, che deve essere indicato nel contratto.")],
+     "collegate": ["rata-mutuo", "obiettivo", "tassi-bce"]},
+
+    {"nome": "obiettivo", "file": "quanto-risparmiare-al-mese.html", "calcolo": "obiettivo", "data": "2026-12-30",
+     "titolo": "Quanto risparmiare al mese per arrivare a una cifra",
+     "descr": "Scegli la cifra e in quanti anni vuoi arrivarci: il calcolatore gratuito ti dice quanto mettere da parte ogni mese. Con tabella da 1.000 a 20.000 euro.",
+     "breve": "Dividi la cifra che ti manca per i mesi che hai davanti. Per 10.000 euro in 5 anni servono circa 167 euro al mese.",
+     "testo": """## Il conto, spiegato semplice
+**Al mese = (cifra da raggiungere − quello che hai già) ÷ numero di mesi**
+
+Per esempio, vuoi 10.000 euro tra 5 anni e ne hai già 2.000. Ne mancano 8.000, i mesi sono 60: servono circa 133 euro al mese.
+
+## Più tempo conta più del rendimento
+Per arrivare a 10.000 euro partendo da zero:
+
+| | Senza interessi | Con il 2% netto l'anno |
+|---|---|---|
+| In 3 anni | circa 278 € al mese | circa 270 € al mese |
+| In 5 anni | circa 167 € al mese | circa 159 € al mese |
+| In 10 anni | circa 83 € al mese | circa 75 € al mese |
+
+Su pochi anni gli interessi aiutano poco: fa più differenza iniziare prima. Su periodi lunghi il loro peso cresce, come mostra l'[interesse composto](interesse-composto-calcolo.html).
+
+## Tre abitudini che aiutano
+- **Un trasferimento automatico** il giorno dopo lo stipendio: metti da parte prima di spendere, non quello che avanza.
+- **Un conto separato**, così i soldi dell'obiettivo non si confondono con quelli di tutti i giorni.
+- **Una cifra che riesci a tenere**: 80 euro ogni mese valgono più di 200 per due mesi e poi niente.
+
+## E l'inflazione?
+Se la cosa che vuoi comprare rincara, anche la cifra da raggiungere sale. Con prezzi in aumento del 2% l'anno, quello che oggi costa 10.000 euro ne costerà circa 11.041 tra 5 anni. Puoi vedere l'effetto nella guida sull'[inflazione](cos-e-l-inflazione.html).
+
+Per capire dove possono stare questi soldi nel frattempo c'è il confronto tra [conto, deposito e titoli di Stato](quanto-rendono-10000-euro.html).""",
+     "faq": [("Quanto devo risparmiare al mese per avere 10.000 euro?", "Senza interessi circa 833 euro al mese in un anno, 278 in tre anni, 167 in cinque anni e 83 in dieci anni."),
+             ("Quanto si mette da parte con 100 euro al mese?", "1.200 euro l'anno, quindi 6.000 in cinque anni e 12.000 in dieci, senza contare gli interessi."),
+             ("Che rendimento devo scrivere?", "Se i soldi restano su un conto che non rende, lascia 0. Se hai un deposito, scrivi il tasso al netto di tasse e bollo.")],
+     "collegate": ["diecimila-euro", "interesse-composto", "inflazione"]},
 ]
 
 PER_NOME = {g["nome"]: g for g in GUIDE}

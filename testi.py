@@ -21,6 +21,7 @@ PAGINE = {
     "briefing": {"it": "briefing/index.html", "en": "briefing/index.html"},
     "chi": {"it": "chi-siamo.html", "en": "about.html"},
     "guide": {"it": "guide/index.html", "en": "index.html"},   # guide solo in italiano
+    "calcolatori": {"it": "calcolatori.html", "en": "index.html"},   # solo in italiano
     "widget": {"it": "widget.html", "en": "widget.html"},
     "legali": {"it": "note-legali.html", "en": "legal.html"},
     "privacy": {"it": "privacy.html", "en": "privacy.html"},
@@ -178,7 +179,7 @@ T = {
         "lang_nome": "Italiano", "locale": "it",
         "sottotitolo": "Mercati, economia, crypto e mondo: cosa conta adesso, in parole semplici",
         "descrizione": "Le notizie più importanti su borsa, economia, criptovalute e geopolitica, aggiornate ogni 30 minuti, con briefing quotidiani in italiano.",
-        "nav": {"home": "Home", "mercati": "Mercati", "oggi": "Quotazioni", "notizie": "Notizie", "briefing": "Briefing", "guide": "Guide", "chi": "Chi siamo"},
+        "nav": {"home": "Home", "calcolatori": "Calcolatori", "mercati": "Mercati", "oggi": "Quotazioni", "notizie": "Notizie", "briefing": "Briefing", "guide": "Guide", "chi": "Chi siamo"},
         "cond": "Condividi", "copia": "Copia link", "copiato": "Link copiato ✓",
         "oggi_t": "Quotazioni di oggi", "oggi_sub": "Borsa, oro, petrolio, cambi e criptovalute: i valori aggiornati ogni 30 minuti, con grafico e notizie.",
         "oggi_altre": "Altre quotazioni di oggi", "oggi_notizie": "Le notizie che muovono {n}", "oggi_grafico": "Grafico {n}",

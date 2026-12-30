@@ -462,18 +462,43 @@
         riga("Deposito vincolato", fine(v.d, 0.26)) + riga("Titoli di Stato", fine(v.s, 0.125)) + "</ul>Per comprare quello che oggi compri con " + eu(v.c) +
         " serviranno " + eu(v.c * Math.pow(1 + v.i / 100, a)) + ".";
     },
+    prestito: function (v) {
+      var m = Math.min(480, Math.max(1, Math.round(v.a))), r = v.t / 1200, x = r ? v.c * r / (1 - Math.pow(1 + r, -m)) : v.c / m;
+      return big(eu(x, 2) + " al mese") + "per " + n(m) + (m === 1 ? " mese" : " mesi") + ". Interessi totali: " + eu(x * m - v.c) + ". In tutto restituisci " + eu(x * m) + ".";
+    },
+    obiettivo: function (v) {
+      var a = Math.min(60, Math.max(1, Math.round(v.a))), m = a * 12, g = Math.pow(1 + Math.min(v.t, 50) / 100, 1 / 12) - 1, k = Math.pow(1 + g, m);
+      var manca = v.f - v.c * k, x = g ? manca * g / (k - 1) : manca / m, dopo = a + (a === 1 ? " anno" : " anni");
+      if (!v.f) return "Inserisci la cifra da raggiungere.";
+      if (manca <= 0) return big("Ci sei già") + "Con quello che hai da parte raggiungi " + eu(v.f) + " senza aggiungere altro.";
+      return big(eu(x, 2) + " al mese") + "per arrivare a " + eu(v.f) + " in " + dopo + ". Metti da parte tu " + eu(x * m) + (v.c ? ", oltre ai " + eu(v.c) + " che hai già" : "") +
+        (g ? "; gli interessi sono " + eu(v.f - x * m - v.c) : "") + ".";
+    },
     dividendo: function (v) {
       if (!v.p) return "Inserisci il prezzo dell'azione.";
       var l = v.d * v.n;
       return big(n(v.d / v.p * 100, 2) + "%") + "di rendimento annuo lordo. Con " + n(v.n) + " azioni: " + eu(l, 2) + " lordi, " + eu(l * (1 - Math.min(100, v.i) / 100), 2) + " netti.";
     }
   };
+  /* Risultato in una riga di testo per WhatsApp: parte solo se la persona preme il pulsante. */
+  function testo(out) {
+    var c = out.cloneNode(true);
+    c.querySelectorAll("svg, .calc-leg").forEach(function (x) { x.remove(); });
+    c.querySelectorAll("li").forEach(function (x) { x.append("\n"); });
+    c.querySelectorAll("ul").forEach(function (x) { x.prepend("\n"); });
+    c.querySelectorAll("strong, br").forEach(function (x) { x.after(" "); });
+    return c.textContent.replace(/[ \u00a0]+/g, " ").replace(/ ?\n ?/g, "\n").trim();
+  }
   document.querySelectorAll("[data-calc]").forEach(function (b) {
+    var wa = b.querySelector(".calc-wa"), titolo = b.querySelector("h2").textContent;
     var out = b.querySelector(".calc-out"), campi = b.querySelectorAll("input");
     function agg() {
       var v = {};
       campi.forEach(function (c) { v[c.name] = Math.max(0, parseFloat(c.value) || 0); });
       out.innerHTML = conti[b.dataset.calc](v);
+      if (!wa) return;
+      wa.hidden = !out.querySelector(".big, .drv");
+      wa.href = "https://wa.me/?text=" + encodeURIComponent(titolo + "\n" + testo(out) + "\n\nFai il tuo calcolo gratis: " + wa.dataset.url);
     }
     b.addEventListener("input", agg);
     agg();

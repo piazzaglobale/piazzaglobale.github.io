@@ -1,0 +1,78 @@
+{
+ "giorno": "2026-12-31",
+ "tipo": "notizia",
+ "umore": "leggero",
+ "colore": "verde",
+ "titolo_post": "Un grado in meno in casa: quanto risparmi davvero 🌡️",
+ "punti": [
+  "ENEA: ogni grado in meno può tagliare i consumi del riscaldamento fino al 10%",
+  "Commissione europea: circa il 7%, fino a 70 € l'anno (stima del 2024)",
+  "Temperatura consigliata da ENEA: 19 gradi",
+  "Termosifoni liberi: niente tende o mobili davanti"
+ ],
+ "domanda": "A quanti gradi tieni il termostato?",
+ "hashtag": "#bollette #riscaldamento #risparmio #casa #gas #imparacontiktok",
+ "fonti": [
+  "ENEA (indicazioni per l'inverno 2026, da LavoriPubblici.it)",
+  "Commissione europea (dicembre 2024)"
+ ],
+ "pagina": "guide/cos-e-l-inflazione.html",
+ "scene": [
+  {
+   "voce": "Un solo grado in meno in casa può tagliare i consumi del riscaldamento fino al {10%|dieci per cento}.",
+   "titolo": ["BOLLETTE", "Un grado in meno: quanto risparmi"],
+   "visuale": {
+    "tipo": "foto",
+    "foto": "termostato",
+    "numeri": [["10%", "risparmio massimo per ogni grado", "verde", "10%"]]
+   }
+  },
+  {
+   "voce": "Lo dice l'{ENEA|Enea}, l'agenzia italiana per l'energia, mentre la Commissione europea, più prudente, parla del {7%|sette per cento}.",
+   "titolo": ["LE DUE STIME", "Consumi in meno per ogni grado"],
+   "visuale": {
+    "tipo": "colonne",
+    "voci": [["ENEA (fino a)", 10, "verde"], ["Commissione UE", 7, "azzurro"]],
+    "unita": "%",
+    "dec": 0
+   }
+  },
+  {
+   "voce": "In soldi, secondo Bruxelles, sono fino a {70 €|settanta euro} l'anno in meno per ogni grado.",
+   "visuale": {
+    "tipo": "foto",
+    "foto": "contatori-gas",
+    "numeri": [["70 €", "all'anno al massimo, stima UE 2024", "oro", "70"]]
+   }
+  },
+  {
+   "voce": "Infatti, più la casa è calda, più calore scappa da muri e finestre.",
+   "titolo": ["PERCHÉ", "Il calore scappa verso il freddo"],
+   "visuale": {
+    "tipo": "foto",
+    "foto": "case"
+   }
+  },
+  {
+   "voce": "Per questo l'{ENEA|Enea} consiglia {19|diciannove} gradi, con i termosifoni liberi da tende e mobili.",
+   "titolo": ["CHE COSA FARE", "I consigli di ENEA"],
+   "visuale": {
+    "tipo": "schede",
+    "voci": [
+     ["19", "19 gradi", "bastano per stare bene", "verde", ""],
+     ["termosifoni", "Termosifoni liberi", "niente tende o mobili", "azzurro", ""]
+    ]
+   }
+  },
+  {
+   "voce": "E per capire perché i prezzi salgono, sul nostro sito trovi gratis una guida, un calcolatore e tante risposte: link in bio.",
+   "titolo": ["GRATIS SUL NOSTRO SITO", "piazzaglobale.github.io"],
+   "perche": "Capisci perché i prezzi salgono",
+   "utile": [
+    ["guida", "Guida semplice", "l'inflazione senza paroloni"],
+    ["calcolatore", "Calcolatore", "quanto valgono i tuoi soldi"],
+    ["risposte", "Domande e risposte", "i dubbi più comuni"]
+   ]
+  }
+ ]
+}

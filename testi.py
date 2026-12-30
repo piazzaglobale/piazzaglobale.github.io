@@ -1,6 +1,8 @@
 """Tutti i testi del sito, in italiano e inglese. Per aggiungere una lingua, copia un blocco e traducilo."""
 import config_sito as C
 
+_SOCIAL = "\n".join(f"- [{n}]({u})" for n, u in {**({"Telegram": f"https://t.me/{C.TELEGRAM}"} if C.TELEGRAM else {}), **C.SOCIAL}.items())
+
 # Righe della privacy sul contatore di visite: compaiono solo se il contatore è attivo
 _STAT = {
     "it": """- **Statistiche — GoatCounter**: contiamo le visite in forma aggregata, senza cookie e senza identificare chi visita il sito. Informazioni: https://www.goatcounter.com/help/privacy
@@ -63,9 +65,10 @@ SEZIONI = [
 OGGI = [
     {"k": "bitcoin", "fonte": "crypto:bitcoin", "tv": "BITSTAMP:BTCUSD", "unita": "usd",
      "parole": ["bitcoin", "btc", "crypto", "cripto"],
-     "it": {"file": "prezzo-bitcoin-oggi.html", "nome": "Bitcoin", "h1": "Prezzo del Bitcoin oggi",
-            "descr": "Quanto vale il Bitcoin oggi in dollari: prezzo aggiornato ogni 30 minuti, variazione nelle 24 ore, grafico e notizie.",
-            "faq": [("Da cosa dipende il prezzo del Bitcoin?", "Dall'incontro tra domanda e offerta sugli exchange di tutto il mondo. Lo influenzano i flussi degli ETF, le decisioni delle banche centrali sui tassi, le notizie sulle regole e l'umore degli investitori, misurato ad esempio dall'indice Fear & Greed."),
+     "it": {"file": "prezzo-bitcoin-oggi.html", "nome": "Bitcoin", "h1": "Prezzo del Bitcoin oggi in euro",
+            "descr": "Quanto vale il Bitcoin oggi in euro e in dollari: prezzo aggiornato ogni 30 minuti, variazione nelle 24 ore, grafico e notizie.",
+            "faq": [("Si può comprare meno di un Bitcoin?", "Sì. Un Bitcoin si divide in 100 milioni di parti, chiamate satoshi, quindi se ne può avere anche una piccola frazione. Le piattaforme possono fissare un importo minimo e chiedono commissioni."),
+                    ("Da cosa dipende il prezzo del Bitcoin?", "Dall'incontro tra domanda e offerta sugli exchange di tutto il mondo. Lo influenzano i flussi degli ETF, le decisioni delle banche centrali sui tassi, le notizie sulle regole e l'umore degli investitori, misurato ad esempio dall'indice Fear & Greed."),
                     ("Il mercato del Bitcoin chiude mai?", "No: le criptovalute si scambiano 24 ore su 24, 7 giorni su 7, anche nei fine settimana e nei festivi. Per questo la variazione si misura sulle ultime 24 ore.")]},
      "en": {"file": "bitcoin-price-today.html", "nome": "Bitcoin", "h1": "Bitcoin price today",
             "descr": "What Bitcoin is worth today in US dollars: price updated every 30 minutes, 24-hour change, chart and news.",
@@ -220,7 +223,7 @@ T = {
         "vedi_tutto": "Vedi tutto ›", "altre_top": "Altre notizie importanti", "grafico": "Andamento dei mercati",
         "riprese": "Le più riprese", "riprese_sub": "Le storie di cui parlano più testate",
         "temi": "Di cosa si parla", "temi_sub": "Notizie delle ultime 24 ore per tema",
-        "sessioni": "Borse aperte adesso", "sessioni_sub": "Orari di contrattazione in ora italiana; festività non considerate",
+        "sessioni": "Borse aperte adesso", "sessioni_sub": "Ora italiana. Feste considerate solo per Milano e New York",
         "cross": "Cambi incrociati", "cross_sub": "Quanto vale una valuta rispetto alle altre",
         "cerca": "Cerca nei titoli…", "tutte_cat": "Tutte", "risultati": "{n} notizie", "nessun_ris": "Nessuna notizia con questi filtri.",
         "ora_tz": "ora italiana", "non_trovata": "Pagina non trovata", "non_trovata_txt": "La pagina che cerchi non esiste. [Torna alla home](index.html)",
@@ -274,7 +277,7 @@ T = {
         "vedi_tutto": "See all ›", "altre_top": "More top stories", "grafico": "Market chart",
         "riprese": "Most covered", "riprese_sub": "The stories most outlets are reporting",
         "temi": "What the news is about", "temi_sub": "Stories from the last 24 hours by topic",
-        "sessioni": "Market hours", "sessioni_sub": "Trading hours in CET; public holidays not included",
+        "sessioni": "Market hours", "sessioni_sub": "Trading hours in CET. Holidays included for Milan and New York only",
         "cross": "Currency cross rates", "cross_sub": "What each currency is worth against the others",
         "cerca": "Search headlines…", "tutte_cat": "All", "risultati": "{n} stories", "nessun_ris": "No stories match these filters.",
         "ora_tz": "CET", "non_trovata": "Page not found", "non_trovata_txt": "The page you are looking for does not exist. [Back to home](index.html)",
@@ -283,7 +286,17 @@ T = {
 
 STATICHE = {
     "chi": {
-        "it": ("Chi siamo e metodo", f"""{C.NOME_SITO} raccoglie ogni 30 minuti le notizie di decine di testate internazionali e italiane, istituzioni (BCE, Federal Reserve, SEC) e fonti di dati pubbliche, e le ordina per importanza.
+        "it": ("Chi siamo e metodo", f"""{C.NOME_SITO} è un sito gratuito e indipendente che spiega borsa, economia, crypto e notizie dal mondo in parole semplici. Lo cura il {C.TITOLARE}. Non serve registrarsi.
+
+## Cosa trovi qui
+- [Quotazioni di oggi](quotazioni-oggi.html): borse, oro, petrolio, cambi e criptovalute.
+- [Perché la Borsa sale o scende oggi](perche-la-borsa-sale-o-scende-oggi.html): i dati e le notizie della giornata.
+- [Briefing](briefing/index.html): il riassunto delle notizie principali.
+- [Guide](guide/index.html): spread, inflazione, mutui, ETF e altri temi spiegati da zero.
+- [Calendario di Borsa 2027](calendario-borsa-2027.html): i giorni di chiusura di Milano e New York.
+
+## Come lavoriamo
+Il sito raccoglie ogni 30 minuti le notizie di decine di testate internazionali e italiane, istituzioni (BCE, Federal Reserve, SEC) e fonti di dati pubbliche, e le ordina per importanza. I dati di mercato possono arrivare con qualche minuto di ritardo.
 
 ## Come scegliamo le notizie
 - Le notizie che parlano dello **stesso evento** vengono raggruppate: più testate ne parlano, più l'evento sale in classifica.
@@ -291,10 +304,16 @@ STATICHE = {
 - Un sistema automatico assegna un punteggio di importanza in base al titolo, alla fonte e a quanto è recente.
 
 ## Briefing e traduzioni
-Tre volte al giorno pubblichiamo un riepilogo redatto con l'aiuto dell'intelligenza artificiale, con i link alle fonti originali. I titoli in altre lingue sono tradotti automaticamente e segnalati con il simbolo 🌐.
+Tre volte al giorno pubblichiamo un riepilogo redatto con l'aiuto dell'intelligenza artificiale, con i link alle fonti originali. I titoli in altre lingue sono tradotti automaticamente e segnalati con il simbolo 🌐. Anche le guide sono scritte con l'aiuto dell'intelligenza artificiale. Può sbagliare: se trovi un errore scrivici e lo correggiamo.
+
+## Chi paga il sito
+{"Il sito si sostiene con la pubblicità, che non influenza la scelta delle notizie." if C.ADSENSE_CLIENT else "Oggi il sito non ha pubblicità e non vende nulla. In futuro potrebbe ospitare annunci, che non influenzeranno la scelta delle notizie."}
 
 ## Cosa non facciamo
 Non diamo consigli di investimento. Non riproduciamo gli articoli: mostriamo titolo, miniatura e link alla testata originale, che resta l'unica titolare dei contenuti.
+
+## Dove seguirci
+{_SOCIAL}
 
 ## Contatti
 Per segnalazioni, correzioni o richieste di rimozione: {C.EMAIL_CONTATTO}
@@ -311,6 +330,9 @@ Three times a day we publish a roundup written with the help of artificial intel
 
 ## What we don't do
 We don't give investment advice. We don't republish articles: we show the headline, a thumbnail and a link to the original outlet, which remains the sole owner of the content.
+
+## Follow us
+{_SOCIAL}
 
 ## Contact
 For reports, corrections or removal requests: {C.EMAIL_CONTATTO}

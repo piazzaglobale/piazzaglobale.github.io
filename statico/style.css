@@ -593,6 +593,16 @@ main > .ad { margin: 0 0 20px; }
 .nl-f input{flex:1;min-width:0;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card-2);color:var(--ink);font:inherit}
 @media (max-width:720px){.wg-in{grid-template-columns:1fr}}
 
+/* ---------- perché la Borsa si muove, calendario */
+.drv { list-style: none; margin: 0; padding: 0; }
+.drv li { padding: 11px 0; border-top: 1px solid var(--line-2); }
+.drv li:first-child { border-top: 0; }
+.drv li > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 14px; font-variant-numeric: tabular-nums; }
+.drv p { margin: 3px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--ink-2); }
+.cal td { vertical-align: top; }
+.cal small { color: var(--ink-3); font-size: 12.5px; }
+.perche { display: inline-block; margin: 0 0 16px; font-weight: 650; color: var(--accent); }
+
 /* ---------- guide e calcolatori */
 .risp { border-left: 4px solid var(--accent); }
 .risp p { margin: 4px 0 0; font-size: 17.5px; line-height: 1.6; }

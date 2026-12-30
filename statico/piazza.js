@@ -298,14 +298,14 @@
     var g = Date.UTC(y, mo, d, 0, min), t = g - offset(tz, g) * 6e4;
     return g - offset(tz, t) * 6e4;
   }
-  function seduta(tz, o, c, adesso) {
+  function seduta(tz, o, c, adesso, feste) {
     var p = parti(tz, adesso), base = Date.UTC(p.y, p.mo, p.d), oggi = null, prossima = null;
     for (var k = -1; k < 9; k++) {
       var g = new Date(base + k * DAY), wd = g.getUTCDay();
       var a = istante(tz, g.getUTCFullYear(), g.getUTCMonth(), g.getUTCDate(), minuti(o));
       var b = istante(tz, g.getUTCFullYear(), g.getUTCMonth(), g.getUTCDate(), minuti(c));
       if (k === 0) oggi = [a, b];
-      if (wd === 0 || wd === 6) continue;
+      if (wd === 0 || wd === 6 || (feste || "").indexOf(g.toISOString().slice(0, 10)) >= 0) continue;
       if (adesso >= a && adesso < b) return { aperta: true, fino: b, oggi: [a, b] };
       if (a > adesso && !prossima) prossima = a;
     }
@@ -322,7 +322,7 @@
   function aggiornaBorse() {
     var adesso = Date.now();
     document.querySelectorAll("[data-tz]").forEach(function (el) {
-      var s = seduta(el.dataset.tz, el.dataset.o, el.dataset.c, adesso);
+      var s = seduta(el.dataset.tz, el.dataset.o, el.dataset.c, adesso, el.dataset.f);
       if (!s) return;
       var stato = s.aperta ? W.open : W.closed;
       var resto = s.fino ? (s.aperta ? W.closes : W.opens) + " " + durata(s.fino - adesso) : "";

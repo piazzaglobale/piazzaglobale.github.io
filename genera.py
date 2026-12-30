@@ -11,6 +11,7 @@ import os
 import posixpath
 import re
 import shutil
+import sys
 import urllib.parse
 from datetime import datetime, timedelta, timezone
 
@@ -18,6 +19,7 @@ import analisi
 import config_sito as C
 import guide as GD
 import immagini
+import pagine_borsa as PB
 import video
 import raccolta
 import testi as TX
@@ -569,7 +571,7 @@ def riquadro(titolo, corpo, link=None, sub="", cls=""):
 
 def sessioni(L):
     """Orari delle borse (come la barra 'Market hours' di Forex Factory): lo stato lo calcola il browser."""
-    righe = "".join(f'<div class="sx" data-tz="{tz}" data-o="{o}" data-c="{c}"><span class="sx-n">{a if L == "it" else b}</span>'
+    righe = "".join(f'<div class="sx" data-tz="{tz}" data-o="{o}" data-c="{c}" data-f="{PB.feste(a)}"><span class="sx-n">{a if L == "it" else b}</span>'
                     f'<span class="sx-bar"><i></i><i></i></span><span class="sx-s">{o}–{c}</span></div>' for a, b, tz, o, c in BORSE)
     scala = "".join(f"<b>{h:02d}</b>" for h in (0, 6, 12, 18, 24))
     return f'<div class="sxs">{righe}<div class="sx-ax"><span></span><span class="sx-scale">{scala}</span><span></span></div></div>'
@@ -577,7 +579,7 @@ def sessioni(L):
 
 def pillole_borse(L):
     scelte = [x for x in BORSE if x[0] in ("Tokyo", "Londra", "Milano", "New York")]
-    return "".join(f'<span class="pill" data-tz="{tz}" data-o="{o}" data-c="{c}">{a if L == "it" else b}</span>' for a, b, tz, o, c in scelte)
+    return "".join(f'<span class="pill" data-tz="{tz}" data-o="{o}" data-c="{c}" data-f="{PB.feste(a)}">{a if L == "it" else b}</span>' for a, b, tz, o, c in scelte)
 
 
 def temi(eventi, L):
@@ -656,6 +658,21 @@ def condividi(L, cur, testo):
             f'<button type="button" class="sh sh-cp" data-copia="{e(url)}" data-ok="{e(t["copiato"])}">{t["copia"]}</button></div>')
 
 
+def link_social():
+    return "".join(f'<br><a href="{e(u)}" target="_blank" rel="noopener">{e(n)}</a>' for n, u in C.SOCIAL.items())
+
+
+def dati_sito(L):
+    """Dati strutturati della home: chi pubblica il sito e quali profili social sono i nostri."""
+    url = C.URL_SITO.rstrip("/") + "/"
+    org = {"@type": "Organization", "@id": url + "#org", "name": C.NOME_SITO, "url": url, "logo": url + "logo.svg", "email": C.EMAIL_CONTATTO,
+           "sameAs": ([f"https://t.me/{C.TELEGRAM}"] if C.TELEGRAM else []) + list(C.SOCIAL.values())}
+    sito = {"@type": "WebSite", "@id": url + "#sito", "name": C.NOME_SITO, "url": url, "description": TX.T[L]["descrizione"], "inLanguage": list(C.LINGUE),
+            "publisher": {"@id": url + "#org"}}
+    return ('<script type="application/ld+json">' + json.dumps({"@context": "https://schema.org", "@graph": [org, sito]}, ensure_ascii=False).replace("</", "<\\/")
+            + "</script>")
+
+
 def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
     t = TX.T[L]
     descr = descr or t["descrizione"]
@@ -721,8 +738,8 @@ def pagina(L, cur, titolo, corpo, descr=None, alt=None, attiva=""):
   <div class="wrap">
     <div class="foot-grid">
       <div><a class="logo" href="{rel(cur, percorso(L, "home"))}"><span class="logo-m" aria-hidden="true"></span><span>{e(C.NOME_SITO)}</span></a><p>{e(t["descrizione"])}</p></div>
-      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{f'<br><a href="{rel(cur, percorso(L, "guide"))}">Guide</a>' if L == "it" else ""}{"<br>" + tg_link("", "Telegram") if C.TELEGRAM else ""}<br><a href="{rel(cur, percorso(L, "widget"))}">{"Widget gratuito per il tuo sito" if L == "it" else "Free widget for your site"}</a><br><a href="{rel(cur, TX.CARTELLA[L] + "feed.xml")}">RSS</a></p></div>
-      <div><strong>{t["legali_l"]}</strong><p><a href="{rel(cur, percorso(L, "chi"))}">{t["chi_l"]}</a><br><a href="{rel(cur, percorso(L, "legali"))}">{t["legali_l"]}</a><br><a href="{rel(cur, percorso(L, "privacy"))}">{t["privacy_l"]}</a></p></div>
+      <div><strong>{t["foot_sito"]}</strong><p><a href="{rel(cur, percorso(L, "mercati"))}">{t["nav"]["mercati"]}</a><br><a href="{rel(cur, percorso(L, "notizie"))}">{t["nav"]["notizie"]}</a><br><a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a><br><a href="{rel(cur, percorso(L, "briefing"))}">{t["nav"]["briefing"]}</a>{f'<br><a href="{rel(cur, percorso(L, "guide"))}">Guide</a><br><a href="{rel(cur, PB.PERCHE)}">Perché la Borsa si muove oggi</a><br><a href="{rel(cur, PB.CALENDARIO)}">Calendario Borsa {PB.ANNO}</a>' if L == "it" else ""}<br><a href="{rel(cur, percorso(L, "widget"))}">{"Widget gratuito per il tuo sito" if L == "it" else "Free widget for your site"}</a><br><a href="{rel(cur, TX.CARTELLA[L] + "feed.xml")}">RSS</a></p></div>
+      <div><strong>{t["legali_l"]}</strong><p><a href="{rel(cur, percorso(L, "chi"))}">{t["chi_l"]}</a><br><a href="{rel(cur, percorso(L, "legali"))}">{t["legali_l"]}</a><br><a href="{rel(cur, percorso(L, "privacy"))}">{t["privacy_l"]}</a></p><strong>{"Seguici" if L == "it" else "Follow us"}</strong><p>{tg_link("", "Telegram")}{link_social()}</p></div>
       <div><strong>{t["foot_fonti"]}</strong><p>{t["fonti_txt"]} · Crypto: <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> · Fear &amp; Greed: <a href="https://alternative.me/crypto/fear-and-greed-index/" target="_blank" rel="noopener">alternative.me</a> · Charts: <a href="https://www.tradingview.com" target="_blank" rel="noopener">TradingView</a> · <a href="https://www.gdeltproject.org" target="_blank" rel="noopener">GDELT</a> · Translation: <a href="https://www.argosopentech.com" target="_blank" rel="noopener">Argos Translate</a></p></div>
     </div>
     <p class="disc">{t["disc"]}</p>
@@ -855,7 +872,7 @@ def home(L, eventi, monete, fg, brief):
     </aside>
   </div>
   {annuncio("basso", L)}
-</main>"""
+</main>{dati_sito(L)}"""
     return pagina(L, cur, "", corpo, alt={l: percorso(l, "home") for l in C.LINGUE}, attiva="home")
 
 
@@ -1057,6 +1074,16 @@ def faq_jsonld(faq):
         ensure_ascii=False).replace("</", "<\\/") + "</script>")
 
 
+def box_bitcoin(btc):
+    """Quanto valgono in euro le frazioni di Bitcoin, e quanto Bitcoin si ha con una cifra in euro."""
+    righe = "".join(f'<tr><td><strong>{q} BTC</strong></td><td class="r">{euro(btc * v, "it")}</td></tr>'
+                    for q, v in (("1", 1), ("0,1", .1), ("0,01", .01), ("0,001", .001)))
+    contrario = "".join(f'<tr><td><strong>{n} €</strong></td><td class="r">{numero(n / btc, 6, "it")} BTC</td></tr>' for n in (50, 100, 500))
+    return ('<section class="card"><h2 class="h">Bitcoin in euro: quanto vale una frazione</h2><div class="tab"><table class="cr full"><thead><tr><th>Quantità</th><th class="r">Valore</th></tr></thead>'
+            f'<tbody>{righe}{contrario}</tbody></table></div><p class="note">Prezzo in dollari convertito al cambio euro/dollaro. '
+            'Le piattaforme possono mostrare un valore un po\' diverso e aggiungono commissioni.</p></section>')
+
+
 ONCIA = 31.1034768     # grammi in un'oncia troy
 # purezza: (nome it, nome en, quota di metallo puro)
 PUREZZE = {"oro": [("24 carati (oro puro)", "24 karat (pure gold)", 1), ("22 carati", "22 karat", 22 / 24), ("18 carati (750)", "18 karat (750)", 18 / 24),
@@ -1139,12 +1166,21 @@ def pagina_oggi(L, spec, quot, eventi):
                 "nasdaq": ["wall-street", "etf", "euro-dollaro"], "argento": ["oro", "inflazione", "euro-dollaro"],
                 "gas": ["petrolio", "inflazione", "euro-dollaro"]}.get(spec["k"], ["bitcoin", "etf", "interesse-composto"])
         guida = box_guide(cur, nomi, "Per capire meglio")
+    cambio = (quot.get("yahoo:EURUSD=X") or (None,))[0]
+    if L == "it" and spec["k"] == "bitcoin" and val and cambio:
+        btc = val / cambio
+        cifra = f'<div class="og-v">{numero(btc, 0, L)} €</div><div class="og-c {cls}">{testo_var}</div>'
+        extra += f'<div class="og-x"><span>In dollari</span><strong>{valore_fmt(val, spec["unita"], L)}</strong></div>'
+        frase = f'<p>Un Bitcoin vale oggi circa <strong>{numero(btc, 0, L)} €</strong>. {frase_oggi(L, spec, val, var, rif)}</p>'
+        breve = f"Un Bitcoin vale oggi circa {numero(btc, 0, L)} €. "
+        grammo = box_bitcoin(btc)
+    perche = f'<a class="perche" href="{rel(cur, PB.PERCHE)}">Perché la Borsa sale o scende oggi →</a>' if L == "it" and spec["unita"] == "punti" else ""
     corpo = f"""<main class="wrap">
   <p class="crumb"><a href="{rel(cur, percorso(L, "home"))}">{t["home"]}</a> / <a href="{rel(cur, percorso(L, "oggi"))}">{t["oggi_t"]}</a></p>
   {intestazione(e(s["h1"]), agg)}
   <div class="layout">
     <div class="col">
-      <section class="card oggi-hero">{cifra}{extra}{frase}</section>
+      <section class="card oggi-hero">{cifra}{extra}{frase}</section>{perche}
       {condividi(L, cur, f'{s["h1"]} · {C.NOME_SITO}')}
       {grammo}
       {annuncio("alto", L)}
@@ -1176,6 +1212,7 @@ def pagina_quotazioni(L, quot):
   {condividi(L, cur, f'{t["oggi_t"]} · {C.NOME_SITO}')}
   {annuncio("alto", L)}
   <section class="card">{altre_oggi(L, cur, quot)}</section>
+  {f'<p><a class="btn" href="{rel(cur, PB.PERCHE)}">Perché la Borsa si muove oggi</a> <a class="btn" href="{rel(cur, PB.CALENDARIO)}">Calendario Borsa {PB.ANNO}</a></p>' if L == "it" else ""}
   {box_telegram(L)}
   {annuncio("basso", L)}
 </main>"""
@@ -1527,6 +1564,9 @@ def main():
         scrivi(percorso(L, "widget"), pagina_widget(L))
         scrivi(TX.CARTELLA[L] + "feed.xml", feed_rss(L, brief[L]))
         pagine_sitemap += [percorso(L, k) for k in ("home", "mercati", "oggi", "notizie", "briefing", "chi", "widget")]
+    scrivi(PB.PERCHE, PB.pagina_perche(sys.modules[__name__], quot, eventi, brief.get("it")))
+    scrivi(PB.CALENDARIO, PB.pagina_calendario(sys.modules[__name__]))
+    pagine_sitemap += [PB.PERCHE, PB.CALENDARIO]
     con_video = video_guide(os.path.join(OUT, "guide", "video"))
     scrivi(percorso("it", "guide"), indice_guide())
     pagine_sitemap.append(percorso("it", "guide"))

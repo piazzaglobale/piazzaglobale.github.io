@@ -1,5 +1,6 @@
 name: Storie Instagram
-# Ogni giorno due storie che portano al sito: il briefing del giorno e, dalle 17, una pagina utile.
+# Ogni giorno due storie che portano al sito (briefing e, dalle 17, una pagina utile) e un promemoria alle 18:30
+# per la storia con il link cliccabile, che l'utente completa dal telefono.
 # Parte dopo ogni aggiornamento del sito; storie.py controlla su Buffer che ognuna esca una volta sola.
 on:
   workflow_run:

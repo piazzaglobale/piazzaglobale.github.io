@@ -1,9 +1,10 @@
 """Storie di Instagram che portano al sito: ogni giorno una sul briefing e una su una pagina utile (richiesta dell'utente, 30 dicembre 2026).
 
 Instagram non permette ai programmi di mettere link cliccabili nelle storie: la storia rimanda al «link in bio».
-Escono subito, senza coda: Buffer gratis tiene solo 10 post in attesa per canale e quei posti servono ai video.
+In piu' ogni giorno un promemoria ("link"): alle 18:30 Buffer avvisa l'utente sul telefono, che aggiunge l'adesivo con il link e pubblica.
+Le altre escono subito, senza coda: Buffer gratis tiene solo 10 post in attesa per canale e quei posti servono ai video.
 
-Uso:  python storie.py decidi               -> scrive quali storie mancano oggi ("briefing", "sito" o niente)
+Uso:  python storie.py decidi               -> scrive quali storie mancano oggi ("briefing", "sito", "link" o niente)
       python storie.py crea TIPO            -> disegna pronte/storia-AAAA-MM-GG-TIPO.jpg
       python storie.py pubblica TIPO URL    -> la pubblica su Instagram, una sola volta al giorno
       python storie.py bozza TIPO URL       -> prova: crea una bozza su Buffer e la cancella, non esce nulla
@@ -49,12 +50,17 @@ def punti(percorso):
     return [(a, b[0].upper() + b[1:]) for a, b in out]
 
 
-def pagina_del_giorno(oggi): return PAGINE[oggi.toordinal() % len(PAGINE)]
+def pagina_del_giorno(oggi, tipo="sito"):
+    """Quella del promemoria e' sempre diversa da quella automatica dello stesso giorno."""
+    return PAGINE[(oggi.toordinal() + (4 if tipo == "link" else 0)) % len(PAGINE)]
+
+
+def indirizzo(oggi): return SITO + pagina_del_giorno(oggi, "link")[0] + "?utm_source=instagram&utm_campaign=storia-link"
 
 
 def titolo(tipo, oggi):
     """Prima riga del post: serve anche a riconoscere la storia gia' uscita."""
-    return f"Storia del {'briefing' if tipo == 'briefing' else 'sito'} {oggi:%d/%m/%Y}"
+    return f"Storia {dict(briefing='del briefing', sito='del sito', link='con link')[tipo]} {oggi:%d/%m/%Y}"
 
 
 # ------------------------------------------------------------ disegno
@@ -94,6 +100,13 @@ def invito(d, sopra, sotto, y=1470):
     d.text((540, y + 232), sotto, font=font(36, "medio"), fill=(255, 222, 140), anchor="mm")
 
 
+def invito_link(d, y=1470):
+    """Sotto la freccia resta lo spazio vuoto per l'adesivo con il link."""
+    from animazioni import font
+    d.text((540, y), "Tocca il link: è gratis", font=font(48), fill=(255, 200, 66), anchor="mm")
+    d.polygon([(505, y + 48), (575, y + 48), (540, y + 88)], fill=(255, 200, 66))
+
+
 def disegna_briefing(percorso, oggi):
     from PIL import ImageDraw
     from animazioni import font
@@ -126,10 +139,10 @@ def fotografa(pagina):
     return int(y * 2)
 
 
-def disegna_sito(oggi):
+def disegna_sito(oggi, tipo="sito"):
     from PIL import Image, ImageDraw
     from animazioni import font
-    pagina, domanda, cosa, menu = pagina_del_giorno(oggi); y0 = fotografa(pagina)
+    pagina, domanda, cosa, menu = pagina_del_giorno(oggi, tipo); y0 = fotografa(pagina)
     im = fondo(); d = ImageDraw.Draw(im, "RGBA"); testata(d, "GRATIS SUL NOSTRO SITO", oggi)
     dim = 92
     while len(righe(domanda, font(dim), 940)) > 2: dim -= 4
@@ -140,6 +153,7 @@ def disegna_sito(oggi):
     pezzo = s.crop((0, y0, s.width, min(s.height, y0 + int(alto / k)))); pezzo = pezzo.resize((700, int(pezzo.height * k)), Image.LANCZOS)
     foglio = Image.new("RGB", (700, alto), (244, 247, 252)); foglio.paste(pezzo, (0, 0)); m = Image.new("L", foglio.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 699, alto - 1), radius=44, fill=255)
     d.rounded_rectangle((172, su - 18, 908, giu + 18), radius=60, fill=(10, 14, 26, 255), outline=(160, 184, 230, 255), width=4); im.paste(foglio, (190, su), m)
+    if tipo == "link": invito_link(ImageDraw.Draw(im)); return im
     invito(ImageDraw.Draw(im), "Provalo adesso, senza registrazione", f"poi tocca «{menu}» nel menu"); return im
 
 
@@ -159,12 +173,13 @@ def gia_uscite(chiave, canale):
 
 def decidi(ora):
     """La storia del briefing appena ce n'e' uno di oggi; quella del sito dalle 17."""
-    if os.environ.get("PROVA"): return ["briefing", "sito"]
+    if os.environ.get("PROVA"): return ["briefing", "sito", "link"]
     chiave = os.environ.get("BUFFER_API_KEY", "").strip(); canale = chiave and instagram(chiave)
     if not canale: return []
     fatte, oggi, h = gia_uscite(chiave, canale), ora.date(), ora.hour + ora.minute / 60; out = []
     if 7.5 <= h < 22 and briefing_di_oggi(oggi) and titolo("briefing", oggi) not in fatte: out.append("briefing")
     if 17 <= h < 22 and titolo("sito", oggi) not in fatte: out.append("sito")
+    if 16 <= h < 21 and titolo("link", oggi) not in fatte: out.append("link")       # dalle 16, per avere prezzi freschi; dopo le 18:30 parte subito
     return out
 
 
@@ -175,9 +190,14 @@ def manda(tipo, url, ora, bozza):
     if not bozza and t in gia_uscite(chiave, canale): print("Gia' uscita oggi:", t); return
     asset = carica_video(chiave, url, os.path.basename(url)); quando = datetime.datetime.now(datetime.timezone.utc) + datetime.timedelta(days=60)
     tempi = f'mode: customScheduled, dueAt: "{quando.isoformat()}", saveToDraft: true' if bozza else "mode: shareNow"
-    r = graphql('mutation { r: createPost(input: { text: %s, channelId: "%s", schedulingType: automatic, %s, assets: [{ image: { id: "%s", metadata: { altText: %s } } }], '
-                'metadata: { instagram: { type: story, shouldShareToFeed: false } } }) { ... on PostActionSuccess { post { id status } } ... on MutationError { message } } }'
-                % (json.dumps(t), canale, tempi, asset, json.dumps(t)), chiave)["r"]
+    testo, modo, extra = t, "automatic", ""
+    if tipo == "link":
+        ore = ora.replace(hour=18, minute=30, second=0, microsecond=0); link = indirizzo(ora.date())
+        testo, modo, extra = f"{t}\n\nAggiungi l'adesivo «Link» sotto la freccia e incolla:\n{link}", "notification", ", link: " + json.dumps(link)
+        if not bozza and ora < ore - datetime.timedelta(minutes=5): tempi = f'mode: customScheduled, dueAt: "{ore.astimezone(datetime.timezone.utc).isoformat()}"'
+    r = graphql('mutation { r: createPost(input: { text: %s, channelId: "%s", schedulingType: %s, %s, assets: [{ image: { id: "%s", metadata: { altText: %s } } }], '
+                'metadata: { instagram: { type: story, shouldShareToFeed: false%s } } }) { ... on PostActionSuccess { post { id status } } ... on MutationError { message } } }'
+                % (json.dumps(testo), canale, modo, tempi, asset, json.dumps(t), extra), chiave)["r"]
     if "post" not in r: raise SystemExit("Buffer: " + r.get("message", str(r)))
     print("bozza creata" if bozza else "pubblicata", t, r["post"])
     if bozza: print("bozza cancellata:", graphql('mutation { r: deletePost(input: { id: "%s" }) { __typename } }' % r["post"]["id"], chiave)["r"]["__typename"])
@@ -202,7 +222,7 @@ def main():
         b = briefing_di_oggi(oggi)
         if tipo == "briefing" and not b and os.environ.get("PROVA"): b = sorted(x for x in glob.glob("briefing/briefing-*.md") if not x.endswith("-en.md"))[-1]
         if tipo == "briefing" and (not b or not in_linea(SITO + b[:-3] + ".html")): raise SystemExit("Il briefing di oggi non e' online: nessuna storia.")
-        os.makedirs("pronte", exist_ok=True); im = disegna_briefing(b, oggi) if tipo == "briefing" else disegna_sito(oggi)
+        os.makedirs("pronte", exist_ok=True); im = disegna_briefing(b, oggi) if tipo == "briefing" else disegna_sito(oggi, tipo)
         p = f"pronte/storia-{oggi:%Y-%m-%d}-{tipo}.jpg"; im.save(p, quality=93); print(p)
     else: manda(tipo, sys.argv[3], ora, cosa == "bozza")
 

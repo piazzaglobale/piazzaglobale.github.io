@@ -1,0 +1,169 @@
+{
+ "giorno": "2026-12-30",
+ "tipo": "mercati",
+ "umore": "tensione",
+ "colore": "rosso",
+ "titolo_post": "Il gruppo di Gucci ha perso metà del suo valore in Borsa nel 2026 📉",
+ "punti": [
+  "Kering (Gucci): −50% da inizio anno",
+  "Hermès −43%, LVMH (Louis Vuitton) −42%, Moncler −35%",
+  "Sul video Kering dice: frasi isolate, non riflettono la discussione"
+ ],
+ "domanda": "Secondo te il lusso costa troppo?",
+ "hashtag": "#gucci #lusso #borsa #economia #finanza #imparacontiktok",
+ "fonti": [
+  "Yahoo Finance (chiusure del 29 dicembre)",
+  "Reuters",
+  "Euronews",
+  "Seoul Economic Daily"
+ ],
+ "pagina": "briefing",
+ "scene": [
+  {
+   "voce": "In un anno il gruppo di Gucci ha perso metà del valore in Borsa.",
+   "titolo": [
+    "MERCATI",
+    "Gucci, metà valore perso in Borsa"
+   ],
+   "visuale": {
+    "tipo": "grafico",
+    "simbolo": "KER.PA",
+    "titolo": "Kering, il gruppo di Gucci, nel 2026",
+    "da": "2025-12-31",
+    "unita": " €",
+    "dec": 0,
+    "nota": "Euro per azione, chiusure · Yahoo Finance"
+   }
+  },
+  {
+   "voce": "Si chiama Kering, e una sua azione è scesa da {301|trecentouno} a {150|centocinquanta} euro.",
+   "visuale": {
+    "tipo": "foto",
+    "foto": "borsa-schermo",
+    "numeri": [
+     [
+      "301 €",
+      "a fine 2025",
+      "oro",
+      "301"
+     ],
+     [
+      "150 €",
+      "martedì 29 dicembre",
+      "rosso",
+      "150"
+     ]
+    ]
+   }
+  },
+  {
+   "voce": "Anche Hermès e il gruppo Louis Vuitton hanno perso oltre il quaranta per cento.",
+   "titolo": [
+    "TUTTO IL LUSSO",
+    "Giù anche gli altri grandi marchi"
+   ],
+   "visuale": {
+    "tipo": "classifica",
+    "titolo": "Il lusso in Borsa nel 2026",
+    "nota": "Dal 31 dic 2025 al 29 dic 2026 · Yahoo Finance",
+    "righe": [
+     [
+      "LVMH (Louis Vuitton)",
+      -42.3
+     ],
+     [
+      "Hermès",
+      -43.2
+     ],
+     [
+      "Kering (Gucci)",
+      -50.1
+     ]
+    ]
+   }
+  },
+  {
+   "voce": "Pesa soprattutto la Cina, che con la crisi delle case spende meno.",
+   "titolo": [
+    "PERCHÉ",
+    "In Cina si spende meno"
+   ],
+   "visuale": {
+    "tipo": "mappa",
+    "nome": "Cina",
+    "lon": 104,
+    "lat": 35,
+    "gradi": 50,
+    "accesi": [
+     "Cina"
+    ]
+   }
+  },
+  {
+   "voce": "E stamattina Kering è scesa ancora, dopo un video in cui il capo paragona i clienti più ricchi a mucche.",
+   "titolo": [
+    "STAMATTINA",
+    "Un video interno fa discutere"
+   ],
+   "visuale": {
+    "tipo": "schede",
+    "voci": [
+     [
+      "scesa",
+      "Kering in Borsa",
+      "ai minimi dal 2016",
+      "rosso",
+      "giu"
+     ],
+     [
+      "video",
+      "Il video interno",
+      "clienti «come mucche»",
+      "oro",
+      ""
+     ]
+    ]
+   }
+  },
+  {
+   "voce": "La crisi tocca anche Milano: Moncler ha perso oltre un terzo.",
+   "visuale": {
+    "tipo": "foto",
+    "foto": "piazza-affari",
+    "numeri": [
+     [
+      "−35%",
+      "Moncler da inizio anno",
+      "rosso",
+      "un terzo"
+     ]
+    ]
+   }
+  },
+  {
+   "voce": "Per capire perché, sul nostro sito trovi gratis notizie, numeri e fonti: link in bio.",
+   "titolo": [
+    "GRATIS SUL NOSTRO SITO",
+    "piazzaglobale.github.io"
+   ],
+   "perche": "Capisci che cosa muove le Borse",
+   "utile": [
+    [
+     "notizie",
+     "Notizie del giorno",
+     "scelte e riassunte"
+    ],
+    [
+     "numeri",
+     "Numeri chiave",
+     "Borse, oro, petrolio, crypto"
+    ],
+    [
+     "fonti",
+     "Fonti aperte",
+     "il link a ogni articolo"
+    ]
+   ]
+  }
+ ]
+}

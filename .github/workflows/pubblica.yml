@@ -10,6 +10,7 @@ on:
     - cron: "47 9,16 * * *"
   push:
     branches: [main]          # anche a ogni modifica (es. nuovo briefing)
+    paths-ignore: ["notiziario/**"]   # i copioni dei video non cambiano il sito: il loro giro farebbe saltare quello del briefing in coda
   workflow_dispatch:          # pulsante "Run workflow" manuale
 
 permissions:

@@ -10,12 +10,14 @@ err = controlla(c, sys.argv[1])
 if err: raise SystemExit("Copione da correggere:\n- " + "\n- ".join(err))
 testo = " ".join(parlato(s["voce"]) for s in c["scene"])
 os.makedirs("voce", exist_ok=True)
-TONO = {"sobrio": "Leggi come un conduttore del telegiornale che racconta un'unica notizia dall'inizio alla fine: tono serio, rispettoso e costante, voce calda, frasi legate tra loro, dizione italiana chiarissima."}.get(c["umore"],
-    "Leggi come un conduttore del telegiornale che racconta un'unica storia dall'inizio alla fine: tono vivo, sicuro e naturale, uguale dalla prima all'ultima frase. Ogni frase continua il discorso di quella prima, senza stacchi e senza cambi d'umore. Dizione italiana chiarissima.")
+# Una persona che parla, non uno speaker che scandisce: due modi di raccontare, poi il montaggio tiene la lettura piu' naturale.
+TONI = (["Racconta con calma e rispetto, come una persona che spiega a un amico una notizia seria. Voce calda e naturale, discorso continuo, pause brevi."] * 2 if c["umore"] == "sobrio" else [
+    "Parla in modo spontaneo, come se raccontassi a un amico una cosa curiosa che hai appena scoperto. Discorso sciolto e continuo, ritmo svelto, pause brevissime, la voce sale e scende con naturalezza. Non scandire le parole e non sembrare uno che legge.",
+    "Sei un divulgatore simpatico che parla alla telecamera senza leggere: voce calda, sorridente e coinvolgente, frasi che scorrono una nell'altra, parlata veloce e rilassata da conversazione, con enfasi solo sulle parole importanti."])
 for seme in map(int, sys.argv[2:]):
     piccolo = seme == 5
     q = Qwen3TTSModel.from_pretrained("Qwen/Qwen3-TTS-12Hz-%s-CustomVoice" % ("0.6B" if piccolo else "1.7B"), device_map="cpu", dtype=torch.float32)
     torch.manual_seed(seme); np.random.seed(seme); a = time.time()
-    w, sr = q.generate_custom_voice(text=testo, language="Italian", speaker="Aiden", instruct=None if piccolo else TONO, max_new_tokens=700)
+    w, sr = q.generate_custom_voice(text=testo, language="Italian", speaker="Aiden", instruct=None if piccolo else TONI[seme % 2], max_new_tokens=700)
     sf.write(f"voce/{'riserva-' if piccolo else ''}{seme}.wav", np.asarray(w[0], dtype="float32").squeeze(), sr)
     print(f"registrazione {seme}: {len(w[0]) / sr:.1f}s, creata in {time.time() - a:.0f}s", flush=True)

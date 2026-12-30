@@ -56,7 +56,18 @@ def controlla(c, percorso=""):
     if not 5 <= len(sc) <= 8: e.append("scene: da 5 a 8")
     tutto = " ".join(parlato(s.get("voce", "")) for s in sc)
     n = len(tutto.split())
-    if not 60 <= n <= 100: e.append(f"testo parlato: {n} parole, devono essere 60-100")
+    if not 60 <= n <= 110: e.append(f"testo parlato: {n} parole, devono essere 60-110")
+    # dal 31 dicembre 2026: apertura a tutto schermo e discorso senza frammenti
+    ga = c.get("gancio")
+    if ga is None:
+        if c["giorno"] >= "2026-12-31": e.append("manca 'gancio': [riga sopra max 26, parola o numero forte max 10, riga sotto max 28]")
+    elif len(ga) != 3 or len(ga[0]) > 26 or len(ga[1]) > 10 or len(ga[2]) > 28: e.append("gancio: [riga sopra max 26, parola o numero forte max 10, riga sotto max 28]")
+    elif sc[0].get("visuale", {}).get("tipo") != "foto": e.append("con il gancio la prima scena deve essere una foto (meglio con foto2)")
+    if ga:
+        frasi = [f for f in re.split(r"(?<=[.!?])\s+", tutto) if f.strip()]
+        corte = [f for f in frasi if len(f.split()) < 6]
+        if len(corte) > 1: e.append("discorso a pezzi, frasi troppo corte: " + " / ".join(corte))
+        if len(frasi) > 7: e.append(f"{len(frasi)} frasi: massimo 7, legale tra loro")
     if "link in bio" not in sc[-1].get("voce", "").lower(): e.append("l'ultima scena deve finire con 'link in bio'")
     if len(sc[-1].get("perche", "")) > 36: e.append("ultima scena, perche: massimo 36 caratteri")
     ut = sc[-1].get("utile")
@@ -69,7 +80,7 @@ def controlla(c, percorso=""):
         v, g = s.get("voce", ""), s.get("visuale", {})
         q = f"scena {i}: "
         if not v: e.append(q + "manca 'voce'"); continue
-        if len(parlato(v).split()) > 24: e.append(q + "massimo 24 parole")
+        if len(parlato(v).split()) > 26: e.append(q + "massimo 26 parole")
         if re.search(r"\d|%|€|\$|&", parlato(v)): e.append(q + "numeri e simboli vanno scritti {a schermo|a voce}, es. {+7,5%|più sette e mezzo per cento}")
         if v.count("{") != v.count("}") or v.count("{") != v.count("|"): e.append(q + "parentesi {schermo|voce} non corrette")
         t = s.get("titolo")

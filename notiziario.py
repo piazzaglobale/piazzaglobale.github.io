@@ -16,7 +16,7 @@ from copione import parlato, ELENCO, MUSICHE, QUI
 from video import FFMPEG
 
 VIS = 1240                    # la parte alta e' dell'immagine, sotto ci sono titolo e sottotitoli
-RITMO = 2.65                   # parole al secondo: una lettura lenta suona a pezzi, quindi si porta qui (senza esagerare)
+RITMO = 2.8                    # parole al secondo: ci si arriva accorciando le pause, quasi mai accelerando la voce
 
 # ------------------------------------------------------------ voce -> tempi delle parole
 def pulisci(s): return re.sub(r"[^a-z0-9]", "", s.lower().translate(str.maketrans("àèéìòù", "aeeiou")))
@@ -77,22 +77,56 @@ def numeri_sbagliati(frasi, sentite):
             if n and not re.search(rf"(?<!\d){n}(?!\d)", cifre) and "".join(pulisci(w) for w in ww) not in lettere: male.append(mostra)
     return male
 
+def prosodia(x, sr, parole):
+    """Quanto la lettura somiglia a una persona che parla: melodia mossa, poche pause, ritmo sciolto."""
+    import parselmouth
+    s = parselmouth.Sound(x.astype("float64"), sr); f = s.to_pitch(.01, 75, 400).selected_array["frequency"]; f = f[f > 0]
+    st = 12 * np.log2(f / np.median(f)); pp = pause(x, sr); d = len(x) / sr
+    return dict(melodia=float(st[abs(st) < 14].std()), pause=len(pp), silenzio=sum(b - a for a, b in pp) / sr / d, ritmo=parole / d)
+
+def pause(x, sr, minimo=.15):
+    """[(inizio, fine)] in campioni dei silenzi dentro il parlato."""
+    p = sr // 100; e = np.sqrt((x[:len(x) // p * p].reshape(-1, p) ** 2).mean(1) + 1e-12)
+    muto = np.append(20 * np.log10(e) < 20 * np.log10(np.percentile(e, 95)) - 28, False); out, a = [], None
+    for i, m in enumerate(muto):
+        if m and a is None: a = i
+        elif not m and a is not None:
+            if a and (i - a) * .01 >= minimo and i < len(muto) - 1: out.append((a * p, i * p))
+            a = None
+    return out
+
+def accorcia(x, sr):
+    """Le pause lunghe spezzano il discorso: si accorciano (mai tolte), con una giuntura morbida."""
+    out, prima, n = [], 0, int(.008 * sr)
+    for a, b in pause(x, sr):
+        d = (b - a) / sr
+        if d <= .2: continue
+        togli = int((d - (.2 + (d - .2) * .35)) * sr); c = (a + b) // 2 - togli // 2
+        out.append(x[prima:c].copy()); out[-1][-n:] *= np.linspace(1, 0, n); prima = c + togli
+        x = x.copy(); x[prima:prima + n] *= np.linspace(0, 1, n)
+    return np.concatenate(out + [x[prima:]])
+
 def scegli_voce(frasi):
-    """Tra le registrazioni tiene quella che, riascoltata, corrisponde meglio al testo. Se nessuna e' buona, niente video."""
-    voto, parole = [], sum(len(parlato(f).split()) for f in frasi)
+    """Tra le registrazioni fedeli al testo tiene la piu' naturale. Se nessuna e' buona, niente video."""
+    import wave
+    voto, parole, sr = [], sum(len(parlato(f).split()) for f in frasi), 44100
     for p in sorted(x for x in glob.glob("voce/*.wav") if not x.endswith(".v.wav")):
         q = p[:-4] + ".v.wav"
-        d0 = len(subprocess.run([FFMPEG, "-loglevel", "error", "-i", p, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB", "-f", "s16le", "-ac", "1", "-ar", "8000", "-"], capture_output=True, check=True).stdout) / 16000
-        VEL = lim(RITMO * d0 / parole, 1.0, 1.22)
-        subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-i", p, "-af",
-            f"silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,atempo={VEL},highpass=f=70,acompressor=threshold=-20dB:ratio=2.5:attack=8:release=120:makeup=2,loudnorm=I=-16:TP=-2:LRA=7", "-ar", "44100", "-ac", "1", q], check=True)
+        x = np.frombuffer(subprocess.run([FFMPEG, "-loglevel", "error", "-i", p, "-af", "silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse",
+                                          "-f", "s16le", "-ac", "1", "-ar", str(sr), "-"], capture_output=True, check=True).stdout, "<i2").astype("float32") / 32768
+        prima = prosodia(x, sr, parole); x = accorcia(x, sr); n = prosodia(x, sr, parole)
+        VEL = lim(RITMO / n["ritmo"], 1.0, 1.08)
+        with wave.open(q + ".tmp", "wb") as f: f.setnchannels(1); f.setsampwidth(2); f.setframerate(sr); f.writeframes((x * 32767).astype("<i2").tobytes())
+        subprocess.run([FFMPEG, "-y", "-loglevel", "error", "-f", "wav", "-i", q + ".tmp", "-af",
+            f"atempo={VEL},highpass=f=70,acompressor=threshold=-20dB:ratio=2:attack=12:release=160:makeup=1.6,loudnorm=I=-16:TP=-2:LRA=11", "-ar", str(sr), "-ac", "1", q], check=True)
         d, s = trascrivi(q)
         if not s: continue
         r, ritmo = fedelta(frasi, s), parole / d
-        print(p, f"{d:.1f}s fedelta {r:.3f} ritmo {ritmo:.2f}", " ".join(w for w, *_ in s), flush=True)
+        naturale = .12 * min(n["melodia"], 5.5) - 1.5 * n["silenzio"] - .01 * n["pause"] - 1.2 * (VEL - 1) - .25 * max(0, 2.6 - ritmo)
+        print(p, f"{d:.1f}s fedelta {r:.3f} ritmo {ritmo:.2f} naturale {naturale:.3f} vel {VEL:.2f} prima", {k: round(v, 2) for k, v in prima.items()}, "dopo", {k: round(v, 2) for k, v in n.items()}, " ".join(w for w, *_ in s), flush=True)
         male = numeri_sbagliati(frasi, s)
         if male: print("  scartata, numeri non riconosciuti:", male, flush=True); continue
-        if r >= .92 and 2.0 <= ritmo <= 3.6 and d <= 45: voto.append((r - max(0, d - 35) * .01 - .5 * ("riserva" in p), q, d, allinea(frasi, s, d)[0]))
+        if r >= .92 and 2.0 <= ritmo <= 3.8 and d <= 45: voto.append((naturale + (r - .92) - max(0, d - 40) * .02 - .5 * ("riserva" in p), q, d, allinea(frasi, s, d)[0]))
     if not voto: raise SystemExit("Nessuna registrazione abbastanza fedele al testo: resta il video di riserva.")
     return max(voto)[1:]
 
@@ -146,6 +180,22 @@ def numerone(im, t, s, sotto, col, y=640):
     incolla(im, pannello(900, 290, (8, 14, 30), 205, 46, 90), CX, y + 14, 1, min(1, t * 6))
     testo(im, s, CX, y - 26, 170, col, alone=120, scala=k, largo=800)
     testo(im, sotto, CX, y + 106, 42, (222, 230, 246), "medio", largo=820, alfa=lim(t / .3))
+
+def apertura(im, t, dur, gancio, col, nomi):
+    """I primi secondi decidono se chi scorre si ferma: domanda o fatto a tutto schermo, gia' leggibile dal primo fotogramma."""
+    n = min(len(nomi) - 1, int(t / dur * len(nomi))); u = t - n * dur / len(nomi)
+    metti_foto(im, nomi[n], u, dur / len(nomi), 1 if n % 2 == 0 else -1, scuro=.42)
+    z = 1 + .30 * (1 - esce(u / .4))
+    if z > 1.003: im.paste(A._zoom(im, z))
+    s = 14 * max(0, 1 - t / .4); dx, dy = s * math.sin(t * 90), s * math.cos(t * 75)      # il colpo fa tremare l'immagine
+    sopra, forte, sotto = gancio; dim = 270
+    while font(dim).getlength(forte) > 930: dim -= 6
+    testo(im, sopra, CX + dx, 470 + dy, 88, BIANCO, largo=980)
+    incolla(im, A.scritta(forte, dim, col, "nero", 130), CX + dx, 690 + dy, (1 + .35 * (1 - esce(t / .25))) * (1 + .018 * math.sin(t * 6)))
+    k = esce((t - .3) / .35)
+    if k > 0:
+        d = ImageDraw.Draw(im, "RGBA"); d.rounded_rectangle((CX - 300 * k, 850, CX + 300 * k, 864), radius=7, fill=col + (255,))
+        testo(im, sotto, CX, 940 + 40 * (1 - k), 76, BIANCO, largo=980, alfa=k)
 
 # ------------------------------------------------------------ mappa vera (Natural Earth, pubblico dominio)
 @functools.lru_cache(maxsize=4)
@@ -227,6 +277,7 @@ def schede(im, t, dur, voci):
     """voci: [(quando, titolo, esito, colore, verso)]; verso: su, giu, pari o niente."""
     n = len(voci); alto = 240 if n < 3 else 215
     for i, (q, nome, esito, c, su) in enumerate(voci):
+        if i == 0: q = min(q, .35)                          # mai uno schermo vuoto in attesa della parola
         k = esce((t - q + .15) / .35)
         if k <= 0: continue
         x = CX + (1 - k) * 900; y = 660 + (i - (n - 1) / 2) * (alto + 35)
@@ -259,43 +310,64 @@ def classifica(im, t, dur, titolo_, righe, nota):
         I._testo_dx(d, 990, y - 2, ("+" if v > 0 else "−" if v < 0 else "") + numero(abs(v) * k, 1) + "%", font(52), c)
 
 @functools.lru_cache(maxsize=2)
-def schermata(nome, largo=500):
+def schermata(nome, largo=640):
     s = Image.open(f"schermo/{nome}.png").convert("RGB"); k = largo / s.width
     try:
-        with open(f"schermo/{nome}.json") as f: tappe = [int(y * k) for y in json.load(f)["tappe"]]
-    except (OSError, ValueError, KeyError): tappe = [0, 0, 0]
+        with open(f"schermo/{nome}.json") as f: tappe = [(int(a * k), int(b * k)) for a, b in json.load(f)["tappe"]]
+    except (OSError, ValueError, KeyError, TypeError): tappe = [(0, 0)] * 3
     return s.resize((largo, int(s.height * k)), Image.LANCZOS), tappe
 
+def dito(im, x, y, t):
+    """Il tocco sullo schermo: arriva, preme, lascia un'onda."""
+    d = ImageDraw.Draw(im, "RGBA"); k = esce(t / .35); x += (1 - k) * 260; y += (1 - k) * 260
+    if t > .4: r = 34 + 150 * esce((t - .4) / .5); d.ellipse((x - r, y - r, x + r, y + r), outline=(255, 255, 255, int(230 * max(0, 1 - (t - .4) / .5))), width=8)
+    r = 36 if .36 < t < .52 else 44
+    d.ellipse((x - r, y - r, x + r, y + r), fill=(255, 255, 255, int(205 * k)), outline=(20, 40, 90, int(255 * k)), width=5)
+
 UTILE = [["", "Prezzi di oggi", "aggiornati ogni giorno"], ["", "Grafici chiari", "si leggono al volo"], ["", "Notizie spiegate", "in parole semplici"]]
-def sito(im, t, dur, pagina, perche, voci):
-    """Perche' il sito e' utile: la pagina vera in un telefono e tre vantaggi, accesi quando la voce li dice. voci: [(quando, titolo, sotto)]"""
-    voci = [(min(q, m), a, b) for (q, a, b), m in zip(voci, (.9, dur * .38, dur * .68))]   # la voce li elenca in fretta: ognuno resta sullo schermo il tempo di guardarlo
-    s, tappe = schermata(pagina); alto = 716; y0 = 366; oro = A.COLORI["oro"]
-    im.paste(Image.blend(studio(), Image.new("RGB", (W, H), (30, 80, 190)), .22).crop((0, 0, W, VIS)), (0, 0), velo())
-    testo(im, perche, CX, 300, 58, BIANCO, largo=960, alfa=lim(t / .3))
-    # telefono: la pagina scorre fino al punto di cui parla la voce
-    x = 48 - (1 - esce(t / .45)) * 620; fondo = max(0, s.height - alto); off = 0
-    for (q, *_), y in zip(voci, tappe): off += (min(fondo, y) - off) * (lambda k: k * k * (3 - 2 * k))(lim((t - q) / .6))
-    f = Image.new("RGB", (530, alto + 30), (16, 20, 32)); f.paste(s.crop((0, int(off), 500, int(off) + alto)), (15, 15))
-    m = Image.new("L", f.size, 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, 529, alto + 29), radius=54, fill=255)
-    im.paste(f, (int(x), y0), m); d = ImageDraw.Draw(im, "RGBA")
-    d.rounded_rectangle((x, y0, x + 529, y0 + alto + 29), radius=54, outline=(150, 176, 224, 255), width=5)
-    attivo = max([i for i, v in enumerate(voci) if v[0] <= t], default=-1)
-    for i, (q, a, b) in enumerate(voci):
-        k = esce((t - .2 - i * .12) / .4); x = 604 + (1 - k) * 520; y = y0 + i * 212
-        if k <= 0: continue
-        acceso = i == attivo; detto = i <= attivo
-        d.rounded_rectangle((x, y, x + 428, y + 190), radius=30, fill=(24, 52, 112, 255) if acceso else (12, 22, 48, 255), outline=(oro if acceso else (70, 96, 150)) + (255,), width=5 if acceso else 2)
-        d.ellipse((x + 24, y + 28, x + 76, y + 80), fill=(VERDE if detto else (52, 70, 112)) + (255,))
-        d.line([(x + 37, y + 55), (x + 47, y + 66), (x + 64, y + 43)], fill=BIANCO + (255,), width=7, joint="curve")
-        for r, yy, dim, c, peso in ((a, y + 24, 46, BIANCO, None), (b, y + 108, 34, (206, 218, 242), "medio")):
-            sx = x + 94 if r == a else x + 28; posto = 428 - (sx - x) - 22; F = (lambda n: font(n, peso)) if peso else font
-            while F(dim).getlength(r) > posto: dim -= 1
-            d.text((sx, yy + (46 - dim) * .6 if r == a else yy), r, font=F(dim), fill=c)
-    k = molla(lim((t - .6) / .4)); z = 1 + .025 * math.sin(t * 5)
-    if k > .02:
-        cx, cy, q, h = 818, y0 + 696, 214 * k * z, 56 * k * z
-        d.rounded_rectangle((cx - q, cy - h, cx + q, cy + h), radius=h, fill=oro + (255,)); ImageDraw.Draw(im).text((cx, cy), "Link in bio", font=font(int(54 * k * z)), fill=SCURO, anchor="mm")
+def sito(im, t, dur, pagina, perche, voci, chiusa):
+    """Come si arriva al sito e che cosa ci si fa: il tocco sul link, la pagina vera in grande con un vantaggio alla volta, l'invito finale.
+    voci: [(quando, titolo, sotto)]; chiusa: quando la voce dice «link in bio»."""
+    oro = A.COLORI["oro"]; A0 = 1.05; fine = lim(chiusa, dur * .66, dur - 1.7); passo = (fine - A0) / len(voci)
+    voci = [(A0 + i * passo if i == 0 else lim(q, A0 + (i - .3) * passo, A0 + (i + .3) * passo), a, b) for i, (q, a, b) in enumerate(voci)]
+    im.paste(Image.blend(studio(), Image.new("RGB", (W, H), (30, 80, 190)), .26).crop((0, 0, W, VIS)), (0, 0), velo())
+    testo(im, perche if t < fine else "Provalo adesso, è gratis", CX, 306, 62, BIANCO, largo=980, alfa=lim(t / .2) if t < fine else lim((t - fine) / .2))
+    s, tappe = schermata(pagina); y0, alto, largo = 372, 800, s.width
+    if t < A0 + .3:                                          # il link sotto il nome, come si vede sul profilo
+        k = 1 - esce((t - A0) / .3)
+        c = Image.new("RGBA", (900, 420), (0, 0, 0, 0)); d = ImageDraw.Draw(c); d.rounded_rectangle((0, 0, 899, 419), radius=48, fill=(248, 250, 255, 255)); I._logo(d, 50, 50, 68)
+        d.text((210, 52), "Piazza Globale", font=font(62), fill=(12, 20, 40)); d.text((210, 130), "Borsa ed economia, spiegate facili", font=font(36, "medio"), fill=(84, 98, 130))
+        d.rounded_rectangle((44, 236, 856, 366), radius=34, fill=(26, 95, 208, 255)); d.text((450, 301), "piazzaglobale.github.io", font=font(56), fill=BIANCO, anchor="mm")
+        incolla(im, c, CX, 740, (.9 + .1 * molla(lim(t / .3))) * (1 + .25 * (1 - k)), k); dito(im, CX + 190, 850, t - .3) if .3 < t < A0 else None
+    if t >= A0 - .05:                                        # la pagina vera, grande
+        k = esce((t - A0 + .05) / .4); q = esce((t - fine) / .4); off, att = 0, 0; fondo = max(0, s.height - alto)
+        for i, ((w, *_), (y, _)) in enumerate(zip(voci, tappe)):
+            off += (min(fondo, y) - off) * (lambda z: z * z * (3 - 2 * z))(lim((t - w) / .55))
+            if t >= w: att = i
+        tel = Image.new("RGBA", (largo + 34, alto + 34), (0, 0, 0, 0)); d = ImageDraw.Draw(tel)
+        d.rounded_rectangle((0, 0, largo + 33, alto + 33), radius=66, fill=(14, 18, 30, 255), outline=(160, 184, 230, 255), width=5)
+        m = Image.new("L", (largo, alto), 0); ImageDraw.Draw(m).rounded_rectangle((0, 0, largo - 1, alto - 1), radius=50, fill=255)
+        tel.paste(s.crop((0, int(off), largo, int(off) + alto)), (17, 17), m)
+        ya, ha = tappe[att]; u = lim((t - voci[att][0] - .5) / .25)
+        if ha and u > 0 and q < .1:                          # cornice sul punto di cui si parla
+            a = 17 + ya - int(off); b = min(alto + 6, a + ha + 24); d.rounded_rectangle((23, max(23, a), largo + 11, b), radius=30, outline=oro + (int(255 * u),), width=9)
+        if q > 0: tel = Image.blend(tel, Image.merge("RGBA", [Image.new("L", tel.size, n) for n in (8, 14, 34)] + [tel.getchannel("A")]), .62 * q)
+        incolla(im, tel, CX, y0 + alto / 2 + 17 + (1 - k) * 500, .55 + .45 * k, lim(k * 1.5))
+        if t < fine:                                         # un vantaggio alla volta, grande
+            w, a, b = voci[att]; e = molla(lim((t - max(w, A0 + .25)) / .3))
+            if e > .02:
+                c = Image.new("RGBA", (980, 210), (0, 0, 0, 0)); d = ImageDraw.Draw(c); d.rounded_rectangle((0, 0, 979, 209), radius=46, fill=(10, 24, 60, 248), outline=oro + (255,), width=6)
+                d.ellipse((36, 60, 126, 150), fill=VERDE + (255,)); d.line([(58, 107), (76, 126), (106, 86)], fill=BIANCO, width=11, joint="curve")
+                for r, y, dim, col in ((a, 26, 72, BIANCO), (b, 122, 46, (255, 222, 140))):
+                    F = (lambda n: font(n)) if r == a else (lambda n: font(n, "medio"))
+                    while F(dim).getlength(r) > 790: dim -= 2
+                    d.text((156, y), r, font=F(dim), fill=col)
+                incolla(im, c, CX, 1010, e)
+        else:                                                # invito finale
+            e = molla(lim((t - fine) / .35)); z = 1 + .03 * math.sin((t - fine) * 7)
+            c = Image.new("RGBA", (860, 210), (0, 0, 0, 0)); d = ImageDraw.Draw(c); d.rounded_rectangle((0, 0, 859, 209), radius=105, fill=oro + (255,)); d.text((430, 105), "LINK IN BIO", font=font(108), fill=SCURO, anchor="mm")
+            incolla(im, c, CX, 720, e * z); testo(im, "Gratis, senza registrazione", CX, 900, 56, BIANCO, largo=940, alfa=lim((t - fine - .15) / .25))
+            testo(im, "piazzaglobale.github.io", CX, 540, 64, (255, 222, 140), largo=940, alfa=lim((t - fine) / .25)); dito(im, CX + 270, 760, t - fine - .45) if t - fine > .45 else None
 
 # ------------------------------------------------------------ cornice, titolo in basso, sottotitoli
 def cornice(im, T, tot, v):
@@ -394,15 +466,17 @@ def storico(simbolo, da, giorno):
     if len(out) < 4: raise SystemExit(f"Dati insufficienti per {simbolo}: resta il video di riserva.")
     return out
 
-def scena(s, parole, t0, giorno, i, ultima):
+def scena(s, parole, t0, giorno, i, ultima, gancio=None, col=None):
     """[(inizio, funzione di disegno, credito)] per una frase del copione."""
     g = s.get("visuale", {}); C = A.COLORI; q = lambda w: quando(parole, w, t0)
     def cr(n): return f"Archivio · Foto: {ELENCO[n].get('breve', ELENCO[n]['autore'])}, {ELENCO[n]['licenza']}" if n else ""
     def fondo(im, t, D):
         if g.get("sfondo"): metti_foto(im, g["sfondo"], t, D, scuro=.72)
     if ultima:
-        vv = [(q(x[0]) if x[0] else .8 + n * 1.5, x[1], x[2]) for n, x in enumerate(s.get("utile") or UTILE)]
-        return [(0, lambda im, t, D: sito(im, t, D, "pagina", s.get("perche") or "Capire l'economia è più facile", vv), "")]
+        vv = [(q(x[0]) if x[0] else .8 + n * 1.5, x[1], x[2]) for n, x in enumerate(s.get("utile") or UTILE)]; bio = next((w[1] - t0 for w in parole if pulisci(w[0]) == "link"), 99)
+        return [(0, lambda im, t, D: sito(im, t, D, "pagina", s.get("perche") or "Capire l'economia è più facile", vv, bio - .15), "")]
+    if i == 0 and gancio:
+        nomi = [g[k] for k in ("foto", "foto2") if g.get(k)]; return [(0, lambda im, t, D: apertura(im, t, D, gancio, col, nomi), " · ".join([cr(nomi[0])] + [f"{ELENCO[n].get('breve', ELENCO[n]['autore'])}, {ELENCO[n]['licenza']}" for n in nomi[1:]]))]
     if g["tipo"] == "foto":
         nn = [(q(x[3]), x[0], x[1], C[x[2]]) for x in g.get("numeri", [])]
         def disegna(im, t, D, n, dopo):
@@ -446,11 +520,11 @@ def monta(percorso):
         for w, (_, detto) in zip(f, gettoni(fr)): w[1] += AV; w[2] += AV; w.append(" ".join(detto))
     t0 = [0.] + [f[0][1] - .10 for f in par[1:]]; tot = dv + AV + .45
     ns = len(par)
-    piani = [(t0[i] + q, fn, cr) for i, s in enumerate(c["scene"]) for q, fn, cr in scena(s, par[i], t0[i], c["giorno"], i, i == ns - 1)]
+    piani = [(t0[i] + q, fn, cr) for i, s in enumerate(c["scene"]) for q, fn, cr in scena(s, par[i], t0[i], c["giorno"], i, i == ns - 1, c.get("gancio"), v["col"])]
     fine = [p[0] for p in piani[1:]] + [tot]
     gg = [x for f in par for x in gruppi(f)]
     tit = [(t0[i], *s["titolo"]) for i, s in enumerate(c["scene"]) if s.get("titolo")]
-    colpi = [w[1] for f in par for w in f if any(x.isdigit() for x in w[0])]
+    colpi = ([.02, .3] if c.get("gancio") else []) + [w[1] for f in par for w in f if any(x.isdigit() for x in w[0])]
     os.makedirs("pronto", exist_ok=True); suoni("fx.wav", [p[0] for p in piani[1:]], colpi, tot)
     fil = (f"[1:a]adelay={int(AV*1000)}|{int(AV*1000)},apad,atrim=0:{tot},asplit=2[v][k];[2:a]atrim=0:{tot},asetpts=PTS-STARTPTS,loudnorm=I=-29:TP=-9,aresample=44100,afade=t=in:d=0.3,afade=t=out:st={tot-.7}:d=0.7[m];"
            f"[m][k]sidechaincompress=threshold=0.03:ratio=5:attack=15:release=320[md];[v][md][3:a]amix=inputs=3:normalize=0,loudnorm=I=-14:TP=-1.5:LRA=9,aresample=44100[a]")
@@ -466,7 +540,8 @@ def monta(percorso):
         if n and t < .6: im = Image.composite(A._transizione(im, fermo, t, n), studio(), intero())   # il movimento resta sopra i sottotitoli
         ultimo = im.copy()                                    # cornice e testi restano fermi durante i cambi di scena
         credito(im, piani[n][2]); cornice(im, T, tot, v)
-        a = [x for x in tit if x[0] <= T + 1e-6][-1]; titolo(im, T - a[0] + (.4 if a[0] == 0 else 0), a[1], a[2], v)
+        a = [x for x in tit if x[0] <= T + 1e-6][-1]
+        if not c.get("gancio") or T >= t0[1]: titolo(im, T - max(a[0], t0[1] if c.get("gancio") else 0) + (.4 if a[0] == 0 and not c.get("gancio") else 0), a[1], a[2], v)
         sottotitoli(im, T, gg, v)
         proc.stdin.write(im.tobytes())
     proc.stdin.close()

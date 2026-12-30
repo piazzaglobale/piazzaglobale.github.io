@@ -3,7 +3,8 @@
  "tipo": "notizia",
  "umore": "leggero",
  "colore": "verde",
- "titolo_post": "Un grado in meno in casa: quanto risparmi davvero 🌡️",
+ "gancio": ["Un tasto può valere fino a", "70 €", "all'anno: sai qual è?"],
+ "titolo_post": "Un tasto in casa tua può valere 70 € l'anno 🌡️",
  "punti": [
   "ENEA: ogni grado in meno può tagliare i consumi del riscaldamento fino al 10%",
   "Commissione europea: circa il 7%, fino a 70 € l'anno (stima del 2024)",
@@ -19,17 +20,27 @@
  "pagina": "guide/cos-e-l-inflazione.html",
  "scene": [
   {
-   "voce": "Un solo grado in meno in casa può tagliare i consumi del riscaldamento fino al {10%|dieci per cento}.",
+   "voce": "In casa tua c'è un tasto che può farti risparmiare fino a {70 €|settanta euro} l'anno,",
    "titolo": ["BOLLETTE", "Un grado in meno: quanto risparmi"],
    "visuale": {
     "tipo": "foto",
-    "foto": "termostato",
-    "numeri": [["10%", "risparmio massimo per ogni grado", "verde", "10%"]]
+    "foto": "contatori-gas",
+    "foto2": "italia-notte",
+    "cambia": "tasto"
    }
   },
   {
-   "voce": "Lo dice l'{ENEA|Enea}, l'agenzia italiana per l'energia, mentre la Commissione europea, più prudente, parla del {7%|sette per cento}.",
-   "titolo": ["LE DUE STIME", "Consumi in meno per ogni grado"],
+   "voce": "ed è quello del termostato, perché basta abbassarlo di un solo grado.",
+   "titolo": ["IL TASTO", "È quello del termostato"],
+   "visuale": {
+    "tipo": "foto",
+    "foto": "termostato",
+    "numeri": [["−1 grado", "e consumi meno", "verde", "grado"]]
+   }
+  },
+  {
+   "voce": "Secondo l'{ENEA|Enea}, l'agenzia per l'energia, consumi fino al {10%|dieci per cento} in meno, mentre l'Europa si ferma al {7%|sette per cento}.",
+   "titolo": ["QUANTO MENO", "Consumi in meno per ogni grado"],
    "visuale": {
     "tipo": "colonne",
     "voci": [["ENEA (fino a)", 10, "verde"], ["Commissione UE", 7, "azzurro"]],
@@ -38,40 +49,32 @@
    }
   },
   {
-   "voce": "In soldi, secondo Bruxelles, sono fino a {70 €|settanta euro} l'anno in meno per ogni grado.",
-   "visuale": {
-    "tipo": "foto",
-    "foto": "contatori-gas",
-    "numeri": [["70 €", "all'anno al massimo, stima UE 2024", "oro", "70"]]
-   }
-  },
-  {
-   "voce": "Infatti, più la casa è calda, più calore scappa da muri e finestre.",
-   "titolo": ["PERCHÉ", "Il calore scappa verso il freddo"],
+   "voce": "Il motivo è che più scaldi la casa e più calore scappa da muri e finestre, e quel calore lo paghi tu,",
+   "titolo": ["PERCHÉ", "Il calore che scappa lo paghi tu"],
    "visuale": {
     "tipo": "foto",
     "foto": "case"
    }
   },
   {
-   "voce": "Per questo l'{ENEA|Enea} consiglia {19|diciannove} gradi, con i termosifoni liberi da tende e mobili.",
-   "titolo": ["CHE COSA FARE", "I consigli di ENEA"],
+   "voce": "quindi prova con {19|diciannove} gradi, che di solito bastano, e libera i termosifoni da tende e mobili.",
+   "titolo": ["CHE COSA FARE", "Due cose da provare subito"],
    "visuale": {
     "tipo": "schede",
     "voci": [
-     ["19", "19 gradi", "bastano per stare bene", "verde", ""],
-     ["termosifoni", "Termosifoni liberi", "niente tende o mobili", "azzurro", ""]
+     ["19", "Il termostato", "19 gradi di solito bastano", "verde", ""],
+     ["tende", "I termosifoni", "liberi da tende e mobili", "azzurro", ""]
     ]
    }
   },
   {
-   "voce": "E per capire perché i prezzi salgono, sul nostro sito trovi gratis una guida, un calcolatore e tante risposte: link in bio.",
+   "voce": "E se vuoi sapere quanto perdono i tuoi soldi fermi, sul nostro sito c'è un calcolatore gratuito e semplice: link in bio.",
    "titolo": ["GRATIS SUL NOSTRO SITO", "piazzaglobale.github.io"],
-   "perche": "Capisci perché i prezzi salgono",
+   "perche": "E i tuoi soldi, quanto perdono?",
    "utile": [
-    ["guida", "Guida semplice", "l'inflazione senza paroloni"],
-    ["calcolatore", "Calcolatore", "quanto valgono i tuoi soldi"],
-    ["risposte", "Domande e risposte", "i dubbi più comuni"]
+    ["soldi", "I tuoi soldi fermi", "quanto varranno fra 10 anni"],
+    ["calcolatore", "Calcolatore gratis", "metti la cifra e lo scopri"],
+    ["semplice", "Vedi il risultato", "subito e in parole semplici"]
    ]
   }
  ]

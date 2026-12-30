@@ -18,7 +18,9 @@ with sync_playwright() as p:
     if not r or r.status != 200: raise SystemExit(f"Pagina {pagina} non disponibile")
     # solo quello che serve a chi guarda: via i pulsanti di condivisione e il menu
     g.add_style_tag(content=".share,.top .nav,.crumb,.tgbox{display:none!important}"); g.wait_for_timeout(500)
-    tappe = g.evaluate("""() => { const y = s => { const e = document.querySelector(s); return e ? Math.max(0, (e.closest('.box') || e).getBoundingClientRect().top + scrollY - 14) * 2 : null };
-        const a = y('.phead') ?? 0, b = y('.tv') ?? a + 700, c = y('.ff') ?? b + 700; return [a, b, c] }""")
+    # tre punti della pagina, [inizio, altezza]: in alto, il grafico o il calcolatore, le notizie o la spiegazione
+    tappe = g.evaluate("""() => { const q = (l, no) => { for (const s of l) for (const e of document.querySelectorAll(s)) { const b = e.closest('.box, .card') || e; if (b !== no && b.offsetHeight) return b } return null };
+        const r = e => { if (!e) return [0, 0]; const b = e.getBoundingClientRect(); return [Math.max(0, b.top + scrollY - 14) * 2, b.height * 2] };
+        const a = q(['.oggi-hero', '.phead', 'h1']), b = q(['.tv', '.calc', '.hms', '.tab'], a), c = b && b.querySelector('.calc-out') || q(['.ff', '.doc', '.tab'], b); return [a, b, c].map(r) }""")
     with open("schermo/pagina.json", "w") as f: json.dump({"tappe": tappe}, f)
     print("tappe", tappe); g.screenshot(path="schermo/pagina.png"); print("pagina mostrata:", pagina)

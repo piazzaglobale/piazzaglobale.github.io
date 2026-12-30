@@ -21,7 +21,7 @@ jobs:
         run: |
           F=$(git diff --name-only --diff-filter=AM HEAD~1 HEAD -- 'notiziario/*.json' | python3 -c "import sys, json; print(json.dumps(sys.stdin.read().split()))")
           echo "file=$F" >> "$GITHUB_OUTPUT"; echo "$F"
-  voce:                      # sei registrazioni in parallelo: tra quelle fedeli al testo il montaggio tiene la piu' naturale
+  voce:                      # sei registrazioni, tre per computer: tra quelle fedeli al testo il montaggio tiene la piu' naturale
     needs: scegli
     if: needs.scegli.outputs.file != '[]'
     runs-on: ubuntu-latest
@@ -30,19 +30,18 @@ jobs:
       fail-fast: false
       matrix:
         file: ${{ fromJson(needs.scegli.outputs.file) }}
-        seme: [1, 2, 3, 4, 5, 6]
+        semi: ["1 2 3", "4 5 6"]
     steps:
       - uses: actions/checkout@v4
       - run: python3 copione.py controlla "${{ matrix.file }}" && echo "N=$(basename "${{ matrix.file }}" .json)" >> "$GITHUB_ENV"
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq sox
           pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
-          pip install -q qwen-tts soundfile
-          python voce.py "${{ matrix.file }}" ${{ matrix.seme }}
+          pip install -q "pocket-tts==4.0.1" "tokenizers<0.23" soundfile --extra-index-url https://download.pytorch.org/whl/cpu
+          python voce.py "${{ matrix.file }}" ${{ matrix.semi }}
       - uses: actions/upload-artifact@v4
-        with: { name: "voce-${{ env.N }}-${{ matrix.seme }}", path: voce/, retention-days: 3 }
+        with: { name: "voce-${{ env.N }}-${{ strategy.job-index }}", path: voce/, retention-days: 3 }
   video:
     needs: [scegli, voce]
     if: ${{ !cancelled() && needs.scegli.outputs.file != '[]' }}

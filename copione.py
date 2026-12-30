@@ -122,7 +122,7 @@ def didascalia(c, brano):
     return (c["titolo_post"] + "\n\n" + "\n".join("👉 " + p for p in c["punti"]) + f"\n\n💬 {c['domanda']} Scrivilo nei commenti"
             "\n\n🌐 Grafici e notizie sul nostro sito: link in bio"
             f"\nFonti: {', '.join(c['fonti'])}."
-            f"\nMusica: “{brano}” di Kevin MacLeod (incompetech.com), CC BY 4.0. Foto d'archivio: {', '.join(autori)}. Voce sintetica."
+            f"\nMusica: “{brano}” di Kevin MacLeod (incompetech.com), CC BY 4.0. Foto d'archivio: {', '.join(autori)}. Voce sintetica: Pocket TTS di Kyutai (CC BY 4.0)."
             "\nInformazione, non consulenza finanziaria.\n\n" + c["hashtag"].replace("#imparacontiktok", "").strip() + " #imparacontiktok")
 
 

@@ -1,0 +1,56 @@
+name: Storie Instagram
+# Ogni giorno due storie che portano al sito: il briefing del giorno e, dalle 17, una pagina utile.
+# Parte dopo ogni aggiornamento del sito; storie.py controlla su Buffer che ognuna esca una volta sola.
+on:
+  workflow_run:
+    workflows: ["Aggiorna e pubblica il sito"]
+    types: [completed]
+    branches: [main]
+  schedule:
+    - cron: "25 7,12,15,16,18,20 * * *"   # di riserva, se il sito non si aggiorna (ore UTC)
+  push:
+    branches: [prova-storie]              # prova: bozza creata e cancellata, non esce nulla
+permissions:
+  contents: write
+concurrency:
+  group: storie
+  cancel-in-progress: false
+jobs:
+  storie:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      BUFFER_API_KEY: ${{ secrets.BUFFER_API_KEY }}
+      GH_TOKEN: ${{ github.token }}
+      PROVA: ${{ github.event_name == 'push' && '1' || '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - id: x
+        name: Che cosa manca oggi
+        run: |
+          T=$(python storie.py decidi)
+          echo "Da pubblicare: ${T:-niente}"; echo "tipi=$T" >> "$GITHUB_OUTPUT"
+      - name: Programmi
+        if: steps.x.outputs.tipi != ''
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq fonts-inter
+          pip install -q pillow playwright
+          playwright install --with-deps chromium > /dev/null
+      - name: Disegna e pubblica
+        if: steps.x.outputs.tipi != ''
+        env: { TIPI: "${{ steps.x.outputs.tipi }}" }
+        run: |
+          gh release view video > /dev/null 2>&1 || gh release create video --prerelease --title "Video" --notes "File dei video pubblicati sui social di Piazza Globale."
+          ERRORI=0
+          for T in $TIPI; do                 # se una storia non riesce, l'altra esce lo stesso
+            F=$(python storie.py crea "$T" | tail -n 1) && [ -s "$F" ] || { ERRORI=1; continue; }
+            NOME="$(basename "$F" .jpg)${PROVA:+-prova}.jpg"; [ "$(basename "$F")" = "$NOME" ] || cp "$F" "pronte/$NOME"
+            gh release upload video "pronte/$NOME" --clobber || { ERRORI=1; continue; }
+            python storie.py "$([ -n "$PROVA" ] && echo bozza || echo pubblica)" "$T" "https://github.com/$GITHUB_REPOSITORY/releases/download/video/$NOME" || ERRORI=1
+          done
+          exit $ERRORI
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.x.outputs.tipi != ''
+        with: { name: storie, path: pronte/storia-*.jpg, retention-days: 7, if-no-files-found: ignore }

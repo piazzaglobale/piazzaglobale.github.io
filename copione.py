@@ -23,7 +23,8 @@ PAGINE = ("briefing", "index.html", "mercati.html", "quotazioni-oggi.html", "not
           "nasdaq-oggi.html", "dow-jones-oggi.html", "dax-oggi.html", "prezzo-bitcoin-oggi.html", "prezzo-ethereum-oggi.html", "prezzo-oro-oggi.html",
           "prezzo-argento-oggi.html", "prezzo-petrolio-oggi.html", "cambio-euro-dollaro-oggi.html", "guide/perche-sale-il-prezzo-oro.html",
           "guide/cos-e-lo-spread-btp-bund.html", "guide/perche-bitcoin-sale-e-scende.html", "guide/cos-e-il-ftse-mib.html", "guide/cos-e-l-inflazione.html",
-          "guide/tassi-bce-e-mutui.html", "guide/cos-e-un-etf.html", "guide/interesse-composto-calcolo.html", "guide/cos-e-un-dividendo.html")
+          "guide/tassi-bce-e-mutui.html", "guide/cos-e-un-etf.html", "guide/interesse-composto-calcolo.html", "guide/cos-e-un-dividendo.html",
+          "guide/calcolo-rata-mutuo.html", "guide/quanto-rendono-10000-euro.html", "perche-la-borsa-sale-o-scende-oggi.html", "calendario-borsa-2027.html")
 CONSIGLI = r"\b(compra|comprate|vendi|vendete|investi|investite|conviene comprare|conviene vendere|affrettati|guadagno sicuro|occasione da non perdere)\b"
 
 

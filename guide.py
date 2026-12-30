@@ -194,21 +194,21 @@ L'obiettivo è un'[inflazione](cos-e-l-inflazione.html) del 2% nel medio periodo
 | 3% | circa 832 € |
 | 4% | circa 909 € |
 
-Un punto in più costa circa 77 euro al mese.
+Un punto in più costa circa 77 euro al mese. Per i tuoi numeri usa il [calcolatore della rata](calcolo-rata-mutuo.html).
 
 **Mutuo fisso già firmato.** Non cambia nulla fino alla fine.
 
 **Mutuo fisso nuovo.** Dipende dall'**IRS**, che riflette quello che i mercati si aspettano per gli anni futuri. Per questo a volte i fissi scendono prima ancora che la BCE si muova.
 
 ## E i risparmi?
-Con tassi alti rendono di più conti deposito e nuovi titoli di Stato. Con tassi in calo rendono meno i nuovi, ma sale il prezzo delle obbligazioni già emesse. Le azioni di solito gradiscono tassi più bassi, le banche un po' meno.
+Con tassi alti rendono di più conti deposito e nuovi titoli di Stato. Con tassi in calo rendono meno i nuovi, ma sale il prezzo delle obbligazioni già emesse. Un confronto con i numeri: [quanto rendono 10.000 euro](quanto-rendono-10000-euro.html). Le azioni di solito gradiscono tassi più bassi, le banche un po' meno.
 
 ## Quando decide
 Il Consiglio direttivo si riunisce per la politica monetaria **circa ogni sei settimane**, di giovedì salvo eccezioni. La decisione esce alle 14:15 e la conferenza stampa inizia alle 14:45. Spesso i mercati si muovono di più per le parole sul futuro che per la decisione stessa.""",
      "faq": [("Ogni quanto la BCE decide sui tassi?", "Circa ogni sei settimane, cioè otto volte l'anno."),
              ("Se la BCE abbassa i tassi, il mio mutuo scende?", "Se è variabile sì, di solito con qualche settimana o mese di ritardo, perché segue l'Euribor. Se è fisso ed è già firmato no."),
              ("Che differenza c'è tra Euribor e IRS?", "L'Euribor è il riferimento a breve termine per i mutui variabili. L'IRS è quello a lungo termine usato per fissare il tasso dei mutui fissi.")],
-     "collegate": ["inflazione", "spread", "euro-dollaro"]},
+     "collegate": ["rata-mutuo", "inflazione", "spread"]},
 
     {"nome": "etf", "file": "cos-e-un-etf.html",
      "titolo": "Cos'è un ETF e come funziona, spiegato semplice",
@@ -428,6 +428,78 @@ Molte aziende in crescita, soprattutto tecnologiche, preferiscono reinvestire gl
              ("Quante tasse si pagano sui dividendi?", "Per le persone fisiche in Italia di norma il 26%. Sulle azioni estere può aggiungersi una ritenuta del Paese di origine."),
              ("Ogni quanto si pagano i dividendi?", "Dipende dall'azienda: in Italia di solito una o due volte l'anno, negli Stati Uniti spesso ogni tre mesi.")],
      "collegate": ["ftse-mib", "etf", "interesse-composto"]},
+
+    {"nome": "rata-mutuo", "file": "calcolo-rata-mutuo.html", "calcolo": "mutuo", "data": "2026-12-30",
+     "titolo": "Calcolo rata mutuo: calcolatore e tabella",
+     "descr": "Calcola gratis la rata del mutuo: importo, tasso e anni. Con i tassi medi in Italia dai dati BCE, la tabella delle rate per 100.000 € e gli interessi totali.",
+     "breve": "La rata dipende da tre cose: importo, tasso e durata. Allungare gli anni abbassa la rata, ma fa pagare molti più interessi.",
+     "testo": """## Come si calcola la rata
+In Italia quasi tutti i mutui usano la rata costante (ammortamento "alla francese"). La formula è:
+
+**Rata = importo × r / (1 − (1 + r)^−n)**
+
+dove *r* è il tasso annuo diviso 12 e *n* è il numero di mesi. Il calcolatore qui sopra lo fa per te.
+
+## Durata: rata bassa o meno interessi?
+Esempio con 150.000 euro al 3,5%:
+
+| Anni | Rata al mese | Interessi totali |
+|---|---|---|
+| 15 | circa 1.072 € | circa 43.000 € |
+| 20 | circa 870 € | circa 58.800 € |
+| 25 | circa 751 € | circa 75.300 € |
+| 30 | circa 674 € | circa 92.500 € |
+
+Passando da 20 a 30 anni la rata scende di circa 196 euro, ma gli interessi crescono di quasi 34.000.
+
+## Fisso o variabile
+- **Fisso:** la rata non cambia mai. Sai fin dall'inizio quanto pagherai.
+- **Variabile:** la rata segue l'Euribor, quindi può scendere o salire. Per capire perché si muove leggi la guida sui [tassi della BCE](tassi-bce-e-mutui.html).
+
+Per un variabile prova a rifare il conto con uno o due punti in più: se quella rata ti metterebbe in difficoltà, è bene saperlo prima.
+
+## TAN e TAEG: quale guardare
+Il **TAN** è il tasso puro, quello che serve per calcolare la rata. Il **TAEG** comprende anche buona parte delle spese, come istruttoria e perizia. Per confrontare due offerte guarda il TAEG.
+
+## Cosa manca nella rata
+Oltre alla rata ci sono costi che il calcolatore non conta: assicurazione sulla casa, perizia, notaio, imposte. Chiedi alla banca il documento **PIES**, che riassume tutte le condizioni dell'offerta.""",
+     "faq": [("Quanto si paga al mese per un mutuo di 100.000 euro?", "Al 3,5% circa 580 euro in 20 anni, 501 in 25 e 449 in 30, solo per capitale e interessi. Con un altro tasso usa il calcolatore."),
+             ("Perché all'inizio pago quasi solo interessi?", "Gli interessi si calcolano sul debito che resta. All'inizio il debito è alto, quindi la parte di interessi pesa di più; con gli anni cresce la parte di capitale."),
+             ("Quanto cambia la rata se il tasso sale di un punto?", "Su 150.000 euro in 20 anni, passando dal 3% al 4%, la rata sale di circa 77 euro al mese.")],
+     "collegate": ["tassi-bce", "diecimila-euro", "inflazione"]},
+
+    {"nome": "diecimila-euro", "file": "quanto-rendono-10000-euro.html", "calcolo": "risparmi", "data": "2026-12-30",
+     "titolo": "Quanto rendono 10.000 euro: conto, deposito e titoli di Stato",
+     "descr": "Quanto rendono 10.000 euro su conto corrente, deposito vincolato e titoli di Stato, al netto di tasse e bollo. Calcolatore gratuito con i tassi medi della BCE.",
+     "breve": "Dipende dal tasso, dalle tasse e dal tempo. Su un conto corrente di solito rendono quasi nulla, e il bollo può mangiarsi gli interessi. Depositi e titoli di Stato rendono di più, ma con vincoli diversi.",
+     "testo": """## Le tasse cambiano il risultato
+| Dove | Tassa sugli interessi | Bollo |
+|---|---|---|
+| Conto corrente | 26% | 34,20 € l'anno se la giacenza media supera 5.000 € |
+| Conto deposito | 26% | 0,20% l'anno |
+| Titoli di Stato italiani | 12,5% | 0,20% l'anno |
+
+A parità di tasso lordo, quindi, un titolo di Stato lascia più soldi in tasca di un conto deposito. Regole per le persone fisiche, controllate a dicembre 2026: possono cambiare con le nuove leggi.
+
+## Che differenza c'è tra i tre
+- **Conto corrente:** i soldi sono sempre disponibili, ma rendono poco.
+- **Conto deposito vincolato:** il tasso è fissato all'inizio, ma i soldi restano fermi fino alla scadenza. A volte si possono riavere prima, perdendo gli interessi.
+- **Titoli di Stato:** se li tieni fino alla scadenza ricevi il valore nominale. Se vendi prima, il prezzo può essere più basso di quanto hai pagato.
+
+Conti e depositi sono coperti dal Fondo interbancario di tutela dei depositi fino a 100.000 euro per persona e per banca. I titoli di Stato dipendono invece dalla capacità dello Stato di ripagare il debito: è anche ciò che misura lo [spread](cos-e-lo-spread-btp-bund.html).
+
+## E gli ETF e le azioni?
+Non li trovi nel calcolatore perché non hanno un tasso fissato: possono salire molto o perdere valore, anche per anni. Metterli in tabella accanto a un deposito sarebbe fuorviante. Come funzionano è spiegato nella guida sugli [ETF](cos-e-un-etf.html).
+
+## Non dimenticare l'inflazione
+Se i prezzi salgono del 2% l'anno, tra 5 anni serviranno circa 11.041 euro per comprare quello che oggi ne costa 10.000. Guadagnare meno dell'[inflazione](cos-e-l-inflazione.html) vuol dire perdere potere d'acquisto, anche se la cifra sul conto cresce.
+
+## Prima di scegliere
+Le domande utili sono due: quando mi serviranno questi soldi, e cosa succede se mi servono prima? Questa pagina aiuta a fare i conti, non consiglia un prodotto.""",
+     "faq": [("Quanto rendono 10.000 euro al 3% in un anno?", "300 euro lordi. In un conto deposito ne restano circa 202, tolti il 26% di tasse e lo 0,20% di bollo. Con un titolo di Stato circa 242."),
+             ("Conviene lasciare 10.000 euro sul conto corrente?", "Dipende da quanto ti servono a portata di mano. Con un tasso vicino allo zero il bollo di 34,20 euro può superare gli interessi, e l'inflazione riduce il potere d'acquisto."),
+             ("I buoni fruttiferi postali come sono tassati?", "Come i titoli di Stato, al 12,5%. Per stimarli puoi scrivere il loro tasso nella casella dei titoli di Stato: il bollo può essere diverso.")],
+     "collegate": ["interesse-composto", "inflazione", "rata-mutuo"]},
 ]
 
 PER_NOME = {g["nome"]: g for g in GUIDE}

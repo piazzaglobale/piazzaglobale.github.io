@@ -440,6 +440,28 @@
       var g = v.o / 31.1034768 / v.x, k = Math.min(1000, v.k);
       return big(eu(g * k / 1000 * v.g, 2)) + "per " + n(v.g, v.g % 1 ? 2 : 0) + " grammi di argento " + n(k) + ". Argento puro: " + eu(g, 2) + " al grammo.";
     },
+    mutuo: function (v) {
+      var m = Math.min(50, Math.max(1, Math.round(v.a))) * 12;
+      function rata(t) { var r = t / 1200; return r ? v.c * r / (1 - Math.pow(1 + r, -m)) : v.c / m; }
+      var x = rata(v.t);
+      return big(eu(x, 2) + " al mese") + "per " + n(m / 12) + (m === 12 ? " anno" : " anni") + ". Interessi totali: " + eu(x * m - v.c) + ". In tutto restituisci " + eu(x * m) +
+        ".<br>Con un tasso più alto di 1 punto la rata sarebbe " + eu(rata(v.t + 1), 2) + ".";
+    },
+    risparmi: function (v) {
+      var a = Math.min(50, Math.max(1, Math.round(v.a)));
+      function fine(t, tasse, conto) {
+        var c = v.c;
+        for (var i = 0; i < a; i++) c = conto ? c * (1 + t / 100 * (1 - tasse)) - (c > 5000 ? 34.2 : 0) : c * (1 + t / 100 * (1 - tasse) - 0.002);
+        return c;
+      }
+      function riga(nome, c) {
+        var d = Math.round(c - v.c);
+        return '<li><div><strong>' + nome + "</strong><span>" + eu(c) + " <b>(" + (d >= 0 ? "+" : "−") + eu(Math.abs(d)) + ")</b></span></div></li>";
+      }
+      return "Dopo " + a + (a === 1 ? " anno" : " anni") + ", al netto di tasse e bollo:" + '<ul class="drv">' + riga("Conto corrente", fine(v.k, 0.26, true)) +
+        riga("Deposito vincolato", fine(v.d, 0.26)) + riga("Titoli di Stato", fine(v.s, 0.125)) + "</ul>Per comprare quello che oggi compri con " + eu(v.c) +
+        " serviranno " + eu(v.c * Math.pow(1 + v.i / 100, a)) + ".";
+    },
     dividendo: function (v) {
       if (!v.p) return "Inserisci il prezzo dell'azione.";
       var l = v.d * v.n;

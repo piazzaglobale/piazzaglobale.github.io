@@ -22,6 +22,7 @@ import immagini
 import pagine_borsa as PB
 import video
 import raccolta
+import tassi as TS
 import testi as TX
 import traduci
 
@@ -1012,6 +1013,7 @@ def leggi_quotazioni(monete):
         print("  quotazioni di borsa non disponibili:", ex)
     for c in monete:
         q["crypto:" + c["id"]] = (c.get("current_price"), c.get("price_change_percentage_24h"), "24h")
+    q.update(TS.leggi())
     return q
 
 
@@ -1315,6 +1317,13 @@ def calcolatore(tipo, quot):
                                                             ("n", "Numero di azioni", 100, 1), ("i", "Tasse (%)", 26, 1)],
                       "Il dividendo passato non garantisce quello futuro."),
     }
+    tt = lambda k: round(TS.tasso(quot, k)[0], 2)
+    campi["mutuo"] = ("Calcola la rata del mutuo", [("c", "Importo del mutuo (€)", 150000, 1000), ("t", "Tasso annuo (%)", tt("mutui"), 0.1), ("a", "Anni", 25, 1)],
+                      "Si parte dal tasso medio dei nuovi mutui in Italia: scrivi quello della tua offerta. Assicurazione, perizia, notaio e imposte non sono compresi.")
+    campi["risparmi"] = ("Quanto rendono i tuoi soldi", [("c", "Somma (€)", 10000, 100), ("a", "Anni", 5, 1), ("k", "Tasso conto corrente (%)", tt("conti"), 0.1),
+                                                         ("d", "Tasso deposito vincolato (%)", tt("vincolati"), 0.1), ("s", "Tasso titoli di Stato (%)", tt("btp10"), 0.1),
+                                                         ("i", "Inflazione annua (%)", 2, 0.1)],
+                         "Si parte dai tassi medi in Italia, ma puoi cambiarli. Conto teorico: tasso fermo, interessi reinvestiti, titoli tenuti fino alla scadenza. Non è un consiglio.")
     if tipo not in campi:
         return ""
     titolo, voci, nota = campi[tipo]
@@ -1355,7 +1364,7 @@ def pagina_guida(g, quot, con_video):
         vid_ld = {"@context": "https://schema.org", "@type": "VideoObject", "name": g["titolo"], "description": g["breve"],
                   "thumbnailUrl": base + "guide/" + f + ".jpg", "contentUrl": base + "guide/" + f + ".mp4", "uploadDate": GD.PUBBLICATE + "T09:00:00+01:00"}
     art = {"@context": "https://schema.org", "@type": "Article", "headline": g["titolo"], "description": g["descr"], "inLanguage": "it",
-           "datePublished": GD.PUBBLICATE, "mainEntityOfPage": base + cur, "image": base + "og.png",
+           "datePublished": g.get("data", GD.PUBBLICATE), "mainEntityOfPage": base + cur, "image": base + "og.png",
            "author": {"@type": "Organization", "name": C.NOME_SITO, "url": base}, "publisher": {"@type": "Organization", "name": C.NOME_SITO, "url": base}}
     ld = "".join('<script type="application/ld+json">' + json.dumps(x, ensure_ascii=False).replace("</", "<\\/") + "</script>"
                  for x in (art, vid_ld) if x)
@@ -1366,6 +1375,7 @@ def pagina_guida(g, quot, con_video):
   <section class="card risp"><strong>In breve</strong><p>{e(g["breve"])}</p></section>
   {adesso}
   {calcolatore(g.get("calcolo"), quot)}
+  {TS.box(sys.modules[__name__], g["nome"], quot)}
   {annuncio("alto", L)}
   <article class="doc">{vid}{markdown(g["testo"]).replace("<h3>", "<h2>").replace("</h3>", "</h2>").replace("<h4>", "<h3>").replace("</h4>", "</h3>")}</article>
   {riquadro("Domande frequenti", f'<div class="doc">{faq}</div>')}

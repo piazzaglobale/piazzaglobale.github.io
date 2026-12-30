@@ -1023,6 +1023,8 @@ def frase_oggi(L, spec, val, var, rif):
     t, s = TX.T[L], spec[L]
     v = valore_fmt(val, spec["unita"], L)
     unita = {"punti": " punti" if L == "it" else " points", "usd": "", "cambio": ""}[spec["unita"]]
+    if spec["k"] in PUREZZE:
+        unita = " all'oncia" if L == "it" else " per ounce"
     dove = t["rif_24h"] if rif == "24h" else t["rif_chiusura"]
     if var is None or abs(var) < 0.005:
         mov = t["stabile"]
@@ -1055,6 +1057,39 @@ def faq_jsonld(faq):
         ensure_ascii=False).replace("</", "<\\/") + "</script>")
 
 
+ONCIA = 31.1034768     # grammi in un'oncia troy
+# purezza: (nome it, nome en, quota di metallo puro)
+PUREZZE = {"oro": [("24 carati (oro puro)", "24 karat (pure gold)", 1), ("22 carati", "22 karat", 22 / 24), ("18 carati (750)", "18 karat (750)", 18 / 24),
+                   ("14 carati (585)", "14 karat (585)", 14 / 24), ("9 carati (375)", "9 karat (375)", 9 / 24)],
+           "argento": [("Argento puro (999)", "Pure silver (999)", .999), ("Argento 925", "Sterling silver 925", .925), ("Argento 800", "Silver 800", .8)]}
+
+
+def al_grammo(spec, quot):
+    """Euro per grammo di metallo puro, o None se manca il prezzo o il cambio."""
+    val, cambio = (quot.get(spec["fonte"]) or (None,))[0], (quot.get("yahoo:EURUSD=X") or (None,))[0]
+    return val / ONCIA / cambio if spec["k"] in PUREZZE and val and cambio else None
+
+
+def euro(v, L):
+    return numero(v, 2, L) + " €" if L == "it" else "€" + numero(v, 2, L)
+
+
+def box_grammo(L, spec, g):
+    """Tabella del valore al grammo in euro per purezza (oro e argento)."""
+    it, oro = L == "it", spec["k"] == "oro"
+    pesi = [(1, "1 g"), (10, "10 g"), (100, "100 g")] if oro else [(1, "1 g"), (100, "100 g"), (1000, "1 kg")]
+    nome = ("dell'oro" if oro else "dell'argento") if it else ("Gold" if oro else "Silver")
+    righe = "".join(f'<tr><td><strong>{n[0 if it else 1]}</strong></td>' + "".join(f'<td class="r">{euro(g * n[2] * p, L)}</td>' for p, _ in pesi) + "</tr>"
+                    for n in PUREZZE[spec["k"]])
+    nota = ("Valore teorico del metallo, dalla quotazione internazionale e dal cambio euro/dollaro. "
+            + ("Un compro oro paga meno per l'oro usato e una gioielleria chiede di più: contano margine e lavorazione." if oro
+               else "Chi compra argento usato paga meno, un negozio chiede di più: contano margine, lavorazione e IVA.")) if it else \
+           "Theoretical metal value from the international price and the EUR/USD rate. Dealers pay less for scrap, and shops charge more for workmanship and margin."
+    return (f'<section class="card"><h2 class="h">{f"Prezzo {nome} al grammo in euro" if it else f"{nome} price per gram in euros"}</h2>'
+            f'<div class="tab"><table class="cr full"><thead><tr><th>{"Purezza" if it else "Purity"}</th>{"".join(f"<th class=r>{p}</th>" for _, p in pesi)}</tr></thead>'
+            f'<tbody>{righe}</tbody></table></div><p class="note">{nota}</p></section>')
+
+
 def pagina_oggi(L, spec, quot, eventi):
     t, s = TX.T[L], spec[L]
     cur = url_oggi(L, spec)
@@ -1073,6 +1108,19 @@ def pagina_oggi(L, spec, quot, eventi):
         frase = f'<p>{frase_oggi(L, spec, val, var, rif)}</p>'
     else:
         cifra, frase = "", f'<p>{t["oggi_nodati"]}</p>'
+    g_eur, grammo, breve = al_grammo(spec, quot), "", ""
+    if g_eur:
+        it, oro = L == "it", spec["k"] == "oro"
+        if it:     # in Italia si cerca il prezzo al grammo: va in primo piano, l'oncia in dollari resta accanto
+            cifra = f'<div class="og-v">{euro(g_eur, L)}<small> al grammo</small></div>'
+            extra += f'<div class="og-x"><span>All’oncia</span><strong>{valore_fmt(val, spec["unita"], L)}</strong><span class="{cls}">{testo_var}</span></div>'
+            frase = f'<p>L’{"oro" if oro else "argento"} puro vale oggi <strong>{euro(g_eur, L)} al grammo</strong>. {frase_oggi(L, spec, val, var, rif)}</p>'
+        else:
+            extra += f'<div class="og-x"><span>Per gram, pure metal</span><strong>{euro(g_eur, L)}</strong></div>'
+        q = PUREZZE[spec["k"]][2 if oro else 1]
+        breve = (f'{"Oro" if oro else "Argento"} al grammo: {euro(g_eur, L)} puro, {euro(g_eur * q[2], L)} {"a 18 carati" if oro else "il 925"}. ' if it else
+                 f'Per gram: {euro(g_eur, L)} pure, {euro(g_eur * q[2], L)} {"18 karat" if oro else "sterling 925"}. ')
+        grammo = box_grammo(L, spec, g_eur) + (calcolatore("grammo" if oro else "argento", quot) if it else "")
     # parole intere: "eth" non deve trovare "together", "oro" non deve trovare "coronavirus"
     cerca = re.compile(r"(?<![\w])(" + "|".join(re.escape(p) for p in spec["parole"]) + r")(?![\w])", re.I)
     collegate = [n for n in sorted(eventi, key=lambda n: n["ultimo"], reverse=True)
@@ -1098,6 +1146,7 @@ def pagina_oggi(L, spec, quot, eventi):
     <div class="col">
       <section class="card oggi-hero">{cifra}{extra}{frase}</section>
       {condividi(L, cur, f'{s["h1"]} · {C.NOME_SITO}')}
+      {grammo}
       {annuncio("alto", L)}
       {riquadro(t["oggi_grafico"].format(n=e(s["nome"])), grafico)}
       {notizie}
@@ -1114,7 +1163,7 @@ def pagina_oggi(L, spec, quot, eventi):
 </main>{faq_jsonld(s["faq"])}"""
     descr = s["descr"]
     if val is not None:
-        descr = re.sub(r"<[^>]+>", "", frase_oggi(L, spec, val, var, rif)) + " " + descr
+        descr = breve + re.sub(r"<[^>]+>", "", frase_oggi(L, spec, val, var, rif)) + ("" if breve else " " + descr)
     alt = {l: url_oggi(l, spec) for l in C.LINGUE}
     return pagina(L, cur, s["h1"], corpo, descr, alt=alt, attiva="oggi")
 
@@ -1205,6 +1254,7 @@ def calcolatore(tipo, quot):
     """Piccoli calcolatori delle guide: i conti li fa piazza.js nel browser."""
     cambio = (quot.get("yahoo:EURUSD=X") or (None,))[0]
     oro = (quot.get("yahoo:GC=F") or (None,))[0]
+    arg = (quot.get("yahoo:SI=F") or (None,))[0]
     campi = {
         "composto": ("Calcola l'interesse composto", [("c", "Capitale iniziale (€)", 1000, 100), ("m", "Versamento al mese (€)", 100, 10),
                                                        ("t", "Rendimento annuo (%)", 5, 0.1), ("a", "Anni", 20, 1)],
@@ -1219,6 +1269,11 @@ def calcolatore(tipo, quot):
                                                  ("x", "Cambio EUR/USD", round(cambio or 1.10, 4), 0.0001)],
                    "Valore teorico del metallo" + (" con le ultime quotazioni" if oro and cambio else ", quotazioni di esempio")
                    + ". Un compro oro paga meno, perché trattiene un margine."),
+        "argento": ("Quanto vale il tuo argento", [("g", "Grammi", 100, 1), ("k", "Titolo in millesimi (925, 800…)", 925, 1),
+                                                   ("o", "Argento ($ per oncia)", round(arg or 40, 2), 0.1),
+                                                   ("x", "Cambio EUR/USD", round(cambio or 1.10, 4), 0.0001)],
+                    "Valore teorico del metallo" + (" con le ultime quotazioni" if arg and cambio else ", quotazioni di esempio")
+                    + ". Chi compra argento usato paga meno, perché trattiene un margine."),
         "dividendo": ("Calcola il rendimento da dividendo", [("p", "Prezzo dell'azione (€)", 10, 0.01), ("d", "Dividendo annuo per azione (€)", 0.5, 0.01),
                                                             ("n", "Numero di azioni", 100, 1), ("i", "Tasse (%)", 26, 1)],
                       "Il dividendo passato non garantisce quello futuro."),

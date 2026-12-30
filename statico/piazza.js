@@ -435,6 +435,11 @@
       var g = v.o / 31.1034768 / v.x, k = Math.min(24, v.k) / 24;
       return big(eu(g * k * v.g, 2)) + "per " + n(v.g, v.g % 1 ? 2 : 0) + " grammi a " + n(Math.min(24, v.k)) + " carati. Oro puro: " + eu(g, 2) + " al grammo.";
     },
+    argento: function (v) {
+      if (!v.x) return "Inserisci il cambio.";
+      var g = v.o / 31.1034768 / v.x, k = Math.min(1000, v.k);
+      return big(eu(g * k / 1000 * v.g, 2)) + "per " + n(v.g, v.g % 1 ? 2 : 0) + " grammi di argento " + n(k) + ". Argento puro: " + eu(g, 2) + " al grammo.";
+    },
     dividendo: function (v) {
       if (!v.p) return "Inserisci il prezzo dell'azione.";
       var l = v.d * v.n;

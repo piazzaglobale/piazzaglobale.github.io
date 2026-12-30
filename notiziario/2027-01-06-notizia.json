@@ -1,0 +1,45 @@
+{
+ "giorno": "2027-01-06",
+ "tipo": "notizia",
+ "umore": "leggero",
+ "colore": "azzurro",
+ "gancio": ["Un numerino può costarti", "25.000 €", "sul mutuo: sai qual è?"],
+ "titolo_post": "Il numerino del mutuo che può costarti 25.000 € in più 🏠",
+ "punti": [
+  "Esempio: 150.000 € da restituire in 25 anni, a tasso fisso",
+  "Al 3,7% (media italiana, BCE, ottobre 2026): circa 767 € al mese",
+  "Al 4,7%: circa 851 € al mese",
+  "Differenza in 25 anni: circa 25.000 €"
+ ],
+ "domanda": "Meglio una rata bassa o finire prima di pagare?",
+ "hashtag": "#mutuo #casa #tassi #risparmio #primacasa #imparacontiktok",
+ "fonti": ["BCE (tassi medi dei nuovi mutui, ottobre 2026)", "calcolo di Piazza Globale"],
+ "pagina": "guide/calcolo-rata-mutuo.html",
+ "scene": [
+  {
+   "voce": "Quando chiedi un mutuo c'è un numero piccolissimo che può costarti {25.000|venticinquemila} euro in più,",
+   "titolo": ["MUTUO", "Il numero che cambia tutto"],
+   "visuale": {"tipo": "foto", "foto": "italia-notte", "foto2": "case", "cambia": "piccolissimo"}
+  },
+  {
+   "voce": "ed è il tasso, perché basta un solo punto di differenza per far salire la rata.",
+   "titolo": ["IL NUMERO", "È il tasso"],
+   "visuale": {"tipo": "foto", "foto": "milano-notte", "numeri": [["+1 punto", "e la rata sale", "rosso", "punto"]]}
+  },
+  {
+   "voce": "Prendi {150.000|centocinquantamila} euro in {25|venticinque} anni: con il tasso medio di ottobre paghi circa {767|settecentosessantasette} euro al mese,",
+   "visuale": {"tipo": "schede", "voci": [["euro", "Il mutuo", "150.000 € in 25 anni", "azzurro", ""], ["medio", "Tasso medio", "3,7%, ottobre 2026", "oro", ""]]}
+  },
+  {
+   "voce": "mentre con un punto in più diventano {851|ottocentocinquantuno}, cioè circa mille euro in più ogni anno.",
+   "titolo": ["LA RATA AL MESE", "Un punto in più: 84 euro"],
+   "visuale": {"tipo": "colonne", "voci": [["Al 3,7%", 767, "verde"], ["Al 4,7%", 851, "rosso"]], "unita": " €", "dec": 0}
+  },
+  {
+   "voce": "E se vuoi sapere quanto pagheresti tu, sul nostro sito c'è un calcolatore gratuito che ti dà subito la rata: link in bio.",
+   "titolo": ["GRATIS SUL NOSTRO SITO", "piazzaglobale.github.io"],
+   "perche": "E tu, quanto pagheresti al mese?",
+   "utile": [["pagheresti", "La tua rata", "con i tuoi numeri"], ["calcolatore", "Calcolatore gratis", "importo, tasso e anni"], ["rata", "La rata subito", "e gli interessi totali"]]
+  }
+ ]
+}

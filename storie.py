@@ -15,15 +15,17 @@ SITO = "https://piazzaglobale.github.io/"
 GIORNI, MESI = ("LUN", "MAR", "MER", "GIO", "VEN", "SAB", "DOM"), ("GEN", "FEB", "MAR", "APR", "MAG", "GIU", "LUG", "AGO", "SET", "OTT", "NOV", "DIC")
 # (pagina, domanda, che cosa ci trovi, voce del menu dopo il link in bio)
 PAGINE = [
-    ("guide/calcolo-rata-mutuo.html", "Quanto pagheresti di mutuo al mese?", "Scrivi importo, tasso e anni: la rata esce subito", "Guide"),
-    ("guide/quanto-rendono-10000-euro.html", "I tuoi risparmi, quanto rendono davvero?", "Conto, deposito e titoli di Stato a confronto, tasse già tolte", "Guide"),
+    ("guide/calcolo-rata-mutuo.html", "Quanto pagheresti di mutuo al mese?", "Scrivi importo, tasso e anni: la rata esce subito", "Calcolatori"),
+    ("guide/quanto-rendono-10000-euro.html", "I tuoi risparmi, quanto rendono davvero?", "Conto, deposito e titoli di Stato a confronto, tasse già tolte", "Calcolatori"),
     ("prezzo-oro-oggi.html", "Quanto vale l'oro che hai in casa?", "Il prezzo al grammo in euro e un calcolatore per il tuo", "Quotazioni"),
-    ("guide/cos-e-l-inflazione.html", "I soldi fermi, quanto perdono?", "Metti la cifra e scopri quanto varrà fra qualche anno", "Guide"),
+    ("guide/cos-e-l-inflazione.html", "I soldi fermi, quanto perdono?", "Metti la cifra e scopri quanto varrà fra qualche anno", "Calcolatori"),
     ("ftse-mib-oggi.html", "Come sta andando la Borsa di Milano?", "Il valore di oggi, il grafico e le notizie", "Quotazioni"),
-    ("guide/interesse-composto-calcolo.html", "Risparmi un po' ogni mese: quanto diventa?", "Il calcolatore gratuito con il versamento mensile", "Guide"),
+    ("guide/interesse-composto-calcolo.html", "Risparmi un po' ogni mese: quanto diventa?", "Il calcolatore gratuito con il versamento mensile", "Calcolatori"),
     ("prezzo-bitcoin-oggi.html", "Quanto vale un Bitcoin adesso?", "Il prezzo in euro, il grafico e le notizie", "Quotazioni"),
-    ("guide/cos-e-un-dividendo.html", "Che cos'è un dividendo?", "Spiegato semplice, con un calcolatore gratuito", "Guide"),
+    ("guide/cos-e-un-dividendo.html", "Che cos'è un dividendo?", "Spiegato semplice, con un calcolatore gratuito", "Calcolatori"),
+    ("guide/calcolo-rata-prestito.html", "Un prestito, quanto ti costa davvero?", "Vedi subito la rata e il costo totale", "Calcolatori"),
     ("prezzo-petrolio-oggi.html", "Petrolio: sale o scende?", "Il prezzo di oggi, il grafico e le notizie", "Quotazioni"),
+    ("guide/quanto-risparmiare-al-mese.html", "Quanto mettere via ogni mese?", "Scrivi la cifra e gli anni: lo vedi subito", "Calcolatori"),
 ]
 
 
@@ -52,7 +54,7 @@ def punti(percorso):
 
 def pagina_del_giorno(oggi, tipo="sito"):
     """Quella del promemoria e' sempre diversa da quella automatica dello stesso giorno."""
-    return PAGINE[(oggi.toordinal() + (4 if tipo == "link" else 0)) % len(PAGINE)]
+    return PAGINE[(oggi.toordinal() + (5 if tipo == "link" else 1)) % len(PAGINE)]
 
 
 def indirizzo(oggi): return SITO + pagina_del_giorno(oggi, "link")[0] + "?utm_source=instagram&utm_campaign=storia-link"

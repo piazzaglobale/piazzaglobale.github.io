@@ -387,6 +387,7 @@ def storico(simbolo, da, giorno):
     u = f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(simbolo)}?interval=1d&period1={int(time.mktime(time.strptime(da, '%Y-%m-%d')))}&period2={int(time.time())}"
     with urllib.request.urlopen(urllib.request.Request(u, headers={"User-Agent": "Mozilla/5.0"}), timeout=30) as r: j = json.load(r)["chart"]["result"][0]
     fuso = j["meta"].get("gmtoffset", 0); out = []
+    giorno = min(giorno, f"{datetime.datetime.now(datetime.timezone.utc):%Y-%m-%d}")   # video preparato il giorno prima: la seduta di oggi e' ancora aperta
     for t, c in zip(j["timestamp"], j["indicators"]["quote"][0]["close"]):
         g = datetime.datetime.fromtimestamp(t + fuso, datetime.timezone.utc)
         if c and f"{g:%Y-%m-%d}" < giorno: out.append((f"{g.day} {MESI[g.month - 1].lower()}" + (f" {g.year}" if da[:4] < giorno[:4] else ""), c, f"{g:%Y-%m-%d}"))

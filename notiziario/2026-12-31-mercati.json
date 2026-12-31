@@ -1,0 +1,74 @@
+{
+ "giorno": "2026-12-31",
+ "tipo": "mercati",
+ "umore": "energia",
+ "colore": "oro",
+ "gancio": ["Ce l'hai in un cassetto", "+8%", "in una mattina: che cos'è?"],
+ "titolo_post": "Il metallo che hai nei cassetti è salito dell'8% in una mattina 🔌",
+ "punti": [
+  "Rame a Londra: fino a oltre +8% nella mattina del 31 dicembre",
+  "Dazio USA sul rame raffinato: 15% dal 1° gennaio 2027, 30% dal 2028",
+  "Cile: Codelco a novembre ha prodotto il 21% in meno di un anno prima",
+  "Nelle case italiane: circa 6 vecchi cavetti per famiglia (stima Erp Italia)"
+ ],
+ "domanda": "Quanti vecchi cavetti hai in casa?",
+ "hashtag": "#rame #dazi #economia #riciclo #finanza #imparacontiktok",
+ "fonti": ["ANSA", "The Rio Times", "The National", "TimesLIVE", "Consorzio Erp Italia (da Quotidiano Nazionale)"],
+ "pagina": "briefing",
+ "scene": [
+  {
+   "voce": "Nei cassetti di casa tua c'è un metallo che stamattina è salito di oltre l'{8%|otto per cento},",
+   "titolo": ["MERCATI", "Il metallo che hai nei cassetti"],
+   "visuale": {"tipo": "foto", "foto": "case", "foto2": "borsa-schermo", "cambia": "salito"}
+  },
+  {
+   "voce": "ed è il rame dei vecchi cavetti del telefono che non usi più.",
+   "titolo": ["CHE COS'È", "È il rame dei vecchi cavetti"],
+   "visuale": {
+    "tipo": "schede",
+    "voci": [
+     ["rame", "Il rame", "oltre +8% a Londra", "oro", "su"],
+     ["cavetti", "I vecchi cavetti", "circa 6 per famiglia", "azzurro", ""]
+    ]
+   }
+  },
+  {
+   "voce": "L'ha spinto Trump con una tassa del {15%|quindici per cento} sul rame raffinato che arriva in America,",
+   "titolo": ["PERCHÉ", "Una nuova tassa in America"],
+   "visuale": {
+    "tipo": "foto",
+    "foto": "ponte-porto",
+    "numeri": [["15%", "il dazio USA dal 1° gennaio", "rosso", "quindici"]]
+   }
+  },
+  {
+   "voce": "mentre in Cile il gigante delle miniere ne ha prodotto molto meno.",
+   "visuale": {"tipo": "mappa", "nome": "Cile", "lon": -71, "lat": -33, "gradi": 40, "accesi": ["Cile"]}
+  },
+  {
+   "voce": "E così può costare di più anche fabbricare auto e materiale elettrico,",
+   "titolo": ["CHE COSA CAMBIA", "Auto e materiale elettrico"],
+   "visuale": {"tipo": "foto", "foto": "fabbrica-auto"}
+  },
+  {
+   "voce": "quindi porta quei cavetti ai rifiuti elettronici, dove il rame si recupera.",
+   "visuale": {
+    "tipo": "schede",
+    "voci": [
+     ["cavetti", "I vecchi cavetti", "nei rifiuti elettronici", "verde", ""],
+     ["recupera", "Il rame", "si usa di nuovo", "oro", ""]
+    ]
+   }
+  },
+  {
+   "voce": "E per capire perché i prezzi si muovono, sul nostro sito c'è un riassunto gratis con numeri e notizie: link in bio.",
+   "titolo": ["GRATIS SUL NOSTRO SITO", "piazzaglobale.github.io"],
+   "perche": "Perché i prezzi si muovono?",
+   "utile": [
+    ["riassunto", "Il riassunto", "le cose che contano"],
+    ["numeri", "I numeri chiave", "Borse, oro, petrolio, crypto"],
+    ["notizie", "Notizie semplici", "con il link alle fonti"]
+   ]
+  }
+ ]
+}

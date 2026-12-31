@@ -3,10 +3,10 @@
  "tipo": "mercati",
  "umore": "energia",
  "colore": "oro",
- "gancio": ["Ce l'hai in un cassetto", "+8%", "in una mattina: che cos'è?"],
- "titolo_post": "Il metallo che hai nei cassetti è salito dell'8% in una mattina 🔌",
+ "gancio": ["Ce l'hai in un cassetto", "+8%", "picco in mattinata: cos'è?"],
+ "titolo_post": "Il metallo che hai nei cassetti è arrivato a +8%, poi ha frenato 🔌",
  "punti": [
-  "Rame a Londra: fino a oltre +8% nella mattina del 31 dicembre",
+  "Rame a Londra: fino a oltre +8% nella mattina del 31 dicembre, poi +1,9% alle 13:20",
   "Dazio USA sul rame raffinato: 15% dal 1° gennaio 2027, 30% dal 2028",
   "Cile: Codelco a novembre ha prodotto il 21% in meno di un anno prima",
   "Nelle case italiane: circa 6 vecchi cavetti per famiglia (stima Erp Italia)"
@@ -17,9 +17,9 @@
  "pagina": "briefing",
  "scene": [
   {
-   "voce": "Nei cassetti di casa tua c'è un metallo che stamattina è salito di oltre l'{8%|otto per cento},",
+   "voce": "Nei cassetti di casa tua c'è un metallo che stamattina è arrivato a guadagnare più dell'{8%|otto per cento} e poi ha frenato,",
    "titolo": ["MERCATI", "Il metallo che hai nei cassetti"],
-   "visuale": {"tipo": "foto", "foto": "case", "foto2": "borsa-schermo", "cambia": "salito"}
+   "visuale": {"tipo": "foto", "foto": "case", "foto2": "borsa-schermo", "cambia": "guadagnare"}
   },
   {
    "voce": "ed è il rame dei vecchi cavetti del telefono che non usi più.",
@@ -27,7 +27,7 @@
    "visuale": {
     "tipo": "schede",
     "voci": [
-     ["rame", "Il rame", "oltre +8% a Londra", "oro", "su"],
+     ["rame", "Il rame", "picco +8%, poi frena", "oro", ""],
      ["cavetti", "I vecchi cavetti", "circa 6 per famiglia", "azzurro", ""]
     ]
    }

@@ -191,8 +191,9 @@ def apertura(im, t, dur, gancio, col, nomi):
     sopra, forte, sotto = gancio; dim = 270
     while font(dim).getlength(forte) > 930: dim -= 6
     testo(im, sopra, CX + dx, 470 + dy, 88, BIANCO, largo=980)
-    incolla(im, A.scritta(forte, dim, col, "nero", 130), CX + dx, 690 + dy, (1 + .35 * (1 - esce(t / .25))) * (1 + .018 * math.sin(t * 6)))
-    k = esce((t - .3) / .35)
+    colpo = max(0, min(.12, 960 / font(dim).getlength(forte) - 1))      # il primo fotogramma e' la copertina: niente scritte tagliate ai lati
+    incolla(im, A.scritta(forte, dim, col, "nero", 130), CX + dx, 690 + dy, (1 + colpo * (1 - esce(t / .25))) * (1 + .018 * math.sin(t * 6)))
+    k = 1                                                                 # e la copertina deve avere anche la riga sotto
     if k > 0:
         d = ImageDraw.Draw(im, "RGBA"); d.rounded_rectangle((CX - 300 * k, 850, CX + 300 * k, 864), radius=7, fill=col + (255,))
         testo(im, sotto, CX, 940 + 40 * (1 - k), 76, BIANCO, largo=980, alfa=k)

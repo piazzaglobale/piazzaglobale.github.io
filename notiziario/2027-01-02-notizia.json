@@ -1,0 +1,50 @@
+{
+ "giorno": "2027-01-02",
+ "tipo": "notizia",
+ "umore": "leggero",
+ "colore": "azzurro",
+ "gancio": ["Qui il pedaggio sale di", "quasi 13%", "ma altrove resta uguale"],
+ "titolo_post": "Autostrade: dove il pedaggio sale di quasi il 13% e dove resta uguale 🚗",
+ "punti": [
+  "Gran parte della rete: +2,1% dal 1° gennaio 2027",
+  "Tangenziale esterna di Milano: +12,96%",
+  "Pedemontana Lombarda: +6,62%",
+  "Nessun aumento, tra le altre, su Roma-L'Aquila-Teramo e Venezia-Trieste"
+ ],
+ "domanda": "Quanto spendi di autostrada in un mese?",
+ "hashtag": "#autostrada #pedaggi #rincari #auto #risparmio #imparacontiktok",
+ "fonti": ["Il Sole 24 Ore (dati del ministero dei Trasporti)", "FIRSTonline", "Today.it"],
+ "pagina": "guide/cos-e-l-inflazione.html",
+ "scene": [
+  {
+   "voce": "C'è una strada dove da gennaio il pedaggio costa quasi il {13%|tredici per cento} in più,",
+   "titolo": ["AUTOSTRADE", "Il pedaggio che sale di più"],
+   "visuale": {"tipo": "foto", "foto": "traffico", "foto2": "milano-notte", "cambia": "pedaggio"}
+  },
+  {
+   "voce": "ed è la tangenziale esterna di Milano, mentre su gran parte della rete l'aumento è di circa il {2%|due per cento}.",
+   "titolo": ["DOVE", "Tangenziale esterna di Milano"],
+   "visuale": {"tipo": "colonne", "voci": [["Tang. esterna Milano", 12.96, "rosso"], ["Gran parte della rete", 2.1, "oro"]], "unita": "%", "dec": 1}
+  },
+  {
+   "voce": "Su dieci euro di pedaggio vuol dire circa un euro e trenta in più a Milano e ventuno centesimi altrove.",
+   "visuale": {"tipo": "schede", "voci": [["trenta", "Tangenziale di Milano", "circa 1,30 € in più", "rosso", "su"], ["ventuno", "Gran parte della rete", "circa 21 cent in più", "oro", "su"]]}
+  },
+  {
+   "voce": "Il motivo è che quasi dappertutto i pedaggi seguono l'aumento dei prezzi previsto per l'anno,",
+   "titolo": ["PERCHÉ", "Seguono l'aumento dei prezzi"],
+   "visuale": {"tipo": "foto", "foto": "italia-notte"}
+  },
+  {
+   "voce": "solo che da Roma a Teramo e da Venezia a Trieste il prezzo resta uguale.",
+   "titolo": ["CHI SI SALVA", "Qui il prezzo resta uguale"],
+   "visuale": {"tipo": "mappa", "nome": "L'Aquila", "lon": 13.4, "lat": 42.35, "gradi": 14, "accesi": ["Italia"]}
+  },
+  {
+   "voce": "E se vuoi sapere quanto perdono i tuoi soldi fermi, sul nostro sito c'è un calcolatore gratuito e semplice: link in bio.",
+   "titolo": ["GRATIS SUL NOSTRO SITO", "piazzaglobale.github.io"],
+   "perche": "E i tuoi soldi, quanto perdono?",
+   "utile": [["soldi", "I tuoi soldi fermi", "quanto varranno fra 10 anni"], ["calcolatore", "Calcolatore gratis", "metti la cifra e lo scopri"], ["semplice", "Vedi il risultato", "subito e in parole semplici"]]
+  }
+ ]
+}

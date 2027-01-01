@@ -42,7 +42,7 @@ Non sale sempre. Può restare fermo o perdere valore per anni, soprattutto quand
      "faq": [("L'oro protegge dall'inflazione?", "Su periodi molto lunghi ha conservato gran parte del suo potere d'acquisto. Su pochi anni il legame è debole: può scendere anche mentre i prezzi salgono."),
              ("Quanti grammi pesa un'oncia d'oro?", "Un'oncia troy, l'unità usata per i metalli preziosi, pesa 31,1035 grammi."),
              ("Perché il compro oro paga meno della quotazione?", "Perché la quotazione riguarda oro puro in grandi quantità. Il negozio valuta i carati e trattiene un margine per fusione, costi e guadagno.")],
-     "collegate": ["inflazione", "tassi-bce", "euro-dollaro"]},
+     "collegate": ["oro-usato", "inflazione", "tassi-bce"]},
 
     {"nome": "spread", "file": "cos-e-lo-spread-btp-bund.html",
      "titolo": "Cos'è lo spread BTP-Bund, spiegato semplice",
@@ -466,7 +466,7 @@ Oltre alla rata ci sono costi che il calcolatore non conta: assicurazione sulla 
      "faq": [("Quanto si paga al mese per un mutuo di 100.000 euro?", "Al 3,5% circa 580 euro in 20 anni, 501 in 25 e 449 in 30, solo per capitale e interessi. Con un altro tasso usa il calcolatore."),
              ("Perché all'inizio pago quasi solo interessi?", "Gli interessi si calcolano sul debito che resta. All'inizio il debito è alto, quindi la parte di interessi pesa di più; con gli anni cresce la parte di capitale."),
              ("Quanto cambia la rata se il tasso sale di un punto?", "Su 150.000 euro in 20 anni, passando dal 3% al 4%, la rata sale di circa 77 euro al mese.")],
-     "collegate": ["tassi-bce", "diecimila-euro", "inflazione"]},
+     "collegate": ["mutuo-stipendio", "tassi-bce", "diecimila-euro"]},
 
     {"nome": "diecimila-euro", "file": "quanto-rendono-10000-euro.html", "calcolo": "risparmi", "data": "2026-12-30",
      "titolo": "Quanto rendono 10.000 euro: conto, deposito e titoli di Stato",
@@ -570,6 +570,172 @@ Per capire dove possono stare questi soldi nel frattempo c'è il confronto tra [
              ("Quanto si mette da parte con 100 euro al mese?", "1.200 euro l'anno, quindi 6.000 in cinque anni e 12.000 in dieci, senza contare gli interessi."),
              ("Che rendimento devo scrivere?", "Se i soldi restano su un conto che non rende, lascia 0. Se hai un deposito, scrivi il tasso al netto di tasse e bollo.")],
      "collegate": ["diecimila-euro", "interesse-composto", "inflazione"]},
+
+    {"nome": "mutuo-stipendio", "file": "quanto-mutuo-posso-avere.html", "calcolo": "stipendio", "data": "2027-01-01",
+     "titolo": "Quanto mutuo posso avere con 1.500 euro al mese?",
+     "descr": "Con 1.500 euro netti al mese il mutuo possibile è di circa 109.000 euro in 30 anni. Tabella per stipendi da 1.200 a 3.000 euro e calcolatore gratuito.",
+     "breve": "Con 1.500 euro netti al mese e nessun altro debito, circa 109.000 euro in 30 anni oppure 98.000 in 25, con un tasso del 3,7%. Il conto parte da una rata di 500 euro, cioè un terzo dello stipendio.",
+     "testo": """## La regola del terzo
+Molte banche vogliono che le rate non superino circa **un terzo del reddito netto** della famiglia. Non è una legge: alcune arrivano al 35%, altre si fermano prima, soprattutto con redditi bassi.
+
+Il conto ha due passaggi:
+
+1. dividi lo stipendio netto per 3: con 1.500 euro la rata massima è di circa 500 euro;
+2. calcola quale prestito si ripaga con quella rata, in base al tasso e agli anni.
+
+## Perché trovi cifre più alte in giro
+Diverse pagine parlano di 150.000 euro con uno stipendio di 1.500. Al 3,7% in 30 anni, però, la rata sarebbe di circa **690 euro**, cioè il 46% dello stipendio: difficile da far accettare a una banca e pesante da pagare.
+
+Il tasso cambia molto il risultato. Con la stessa rata di 500 euro per 30 anni:
+
+| Tasso | Mutuo possibile |
+|---|---|
+| 2% | circa 135.000 € |
+| 3% | circa 119.000 € |
+| 3,7% | circa 109.000 € |
+| 4,5% | circa 99.000 € |
+
+## Cosa abbassa la cifra
+- **Altre rate in corso.** Auto, telefono o prestiti si tolgono dalla rata possibile. Ogni 100 euro di rate già in corso valgono circa 22.000 euro di mutuo in meno su 30 anni.
+- **Il contratto di lavoro.** Con un tempo determinato o una partita IVA recente la banca può chiedere più garanzie.
+- **L'età.** Di solito c'è un limite di età alla fine del mutuo: se sei vicino, la durata si accorcia e la rata sale.
+- **Il valore della casa.** In genere la banca finanzia fino all'**80%** del valore. Il resto devi averlo da parte, insieme ai soldi per notaio, imposte e perizia.
+
+## Cosa la alza
+- **Un secondo reddito.** In due, con 1.500 e 1.300 euro, si ragiona su 2.800 euro.
+- **Una durata più lunga.** La rata scende, ma paghi molti più interessi: le cifre sono nella guida sulla [rata del mutuo](calcolo-rata-mutuo.html).
+- **Un garante**, che si impegna a pagare se tu non riesci.
+- **Il Fondo di garanzia per la prima casa**, gestito da Consap: se hai i requisiti, può aiutarti a ottenere più dell'80%. Le condizioni cambiano, quindi controlla sul sito ufficiale.
+
+## Che casa posso comprare con 109.000 euro di mutuo?
+Se il mutuo copre l'80%, la casa può costare circa **136.000 euro**. Servono quindi circa 27.000 euro di anticipo, più le spese. Per capire in quanto tempo puoi metterli da parte c'è il calcolatore [quanto risparmiare al mese](quanto-risparmiare-al-mese.html).
+
+## Prima di andare in banca
+Fai il conto anche con quello che spendi davvero: una rata "possibile" può essere comunque scomoda. Con un mutuo variabile prova ad aggiungere uno o due punti al tasso, perché la rata può salire quando cambiano i [tassi della BCE](tassi-bce-e-mutui.html).""",
+     "faq": [("Quanto mutuo posso avere con 1.200 euro al mese?", "Con una rata di 400 euro e un tasso del 3,7%, circa 87.000 euro in 30 anni o 78.000 in 25. Con redditi bassi alcune banche accettano una rata più piccola di un terzo."),
+             ("Quanto mutuo posso avere con 2.000 euro al mese?", "Con una rata di circa 667 euro e un tasso del 3,7%, circa 145.000 euro in 30 anni o 130.000 in 25, senza altri debiti."),
+             ("Si conta lo stipendio netto o lordo?", "Il netto. Chi riceve tredicesima o quattordicesima può dividere il netto di tutto l'anno per 12: alcune banche fanno così."),
+             ("La banca è obbligata a darmi il mutuo se rispetto la regola?", "No. Valuta anche lavoro, età, altri debiti, puntualità nei pagamenti passati e valore della casa.")],
+     "collegate": ["rata-mutuo", "obiettivo", "tassi-bce"]},
+
+    {"nome": "oro-usato", "file": "oro-usato-quanto-vale-al-grammo.html", "calcolo": "grammo", "data": "2027-01-01",
+     "titolo": "Oro usato: quanto vale al grammo e quanto paga un compro oro",
+     "descr": "Quanto vale un grammo di oro usato a 18 carati, quanto trattiene un compro oro e come controllare l'offerta prima di vendere. Tabella e calcolatore gratuito.",
+     "breve": "Un gioiello a 18 carati contiene il 75% di oro: un suo grammo vale tre quarti del prezzo dell'oro puro. Il compro oro paga meno, perché trattiene un margine. Confronta sempre l'offerta con il valore del metallo.",
+     "testo": """## Come si calcola il valore
+**Valore = grammi × prezzo dell'oro puro al grammo × purezza**
+
+La purezza è stampata sul gioiello con un numero piccolo, in millesimi:
+
+| Numero sul gioiello | Carati | Oro contenuto |
+|---|---|---|
+| 999 | 24 | quasi tutto |
+| 916 | 22 | 91,6% |
+| **750** | **18** | **75%** |
+| 585 | 14 | 58,5% |
+| 375 | 9 | 37,5% |
+
+In Italia la maggior parte dei gioielli è **750**, cioè 18 carati. Un esempio facile: se l'oro puro valesse 100 euro al grammo, una collana 750 da 10 grammi conterrebbe oro per 750 euro.
+
+Il prezzo cambia ogni giorno: lo trovi aggiornato in [prezzo dell'oro oggi](../prezzo-oro-oggi.html).
+
+## Perché il compro oro paga meno
+Il negozio deve controllare l'oggetto, farlo fondere e guadagnarci. Il margine non è fissato per legge e cambia da un negozio all'altro: per questo conviene chiedere **almeno tre preventivi** nello stesso giorno.
+
+Per capire quanto trattiene:
+
+**Margine = (valore del metallo − offerta) ÷ valore del metallo × 100**
+
+Se il metallo vale 750 euro e te ne offrono 640, il negozio trattiene circa il 15%.
+
+## Attenzione a questi trucchi
+- **"Paghiamo l'oro X euro al grammo"** in vetrina: spesso è il prezzo dell'oro **puro**, non del tuo 18 carati. Chiedi quanto pagano il 750.
+- **Il peso.** Pesa gli oggetti a casa. In negozio la bilancia deve essere visibile.
+- **Pietre e parti non d'oro** di solito vengono tolte dal peso. Chiedi se ti restano.
+- **Le spese aggiunte alla fine**, per esempio per la fusione. Chiedi la cifra netta che ricevi.
+
+## Le regole che ti proteggono
+I compro oro seguono il decreto legislativo 92 del 2017:
+
+- devono essere iscritti nel **registro dell'OAM**, che puoi consultare online;
+- devono chiederti un **documento** e compilare una scheda con la descrizione e due fotografie dell'oggetto;
+- devono darti una **ricevuta**;
+- da **500 euro** in su non possono pagarti in contanti, neanche dividendo la vendita in più parti.
+
+Se un negozio vuole saltare uno di questi passaggi, lascia perdere.
+
+## Quando non conviene venderlo a peso
+Gioielli firmati, antichi o con pietre importanti possono valere più del loro oro. Lo stesso vale per alcune monete. Prima di venderli a peso, chiedi una valutazione a un gioielliere, a un numismatico o a una casa d'aste.
+
+Se invece ti chiedi se aspettare, nessuno può dirti con certezza dove andrà il prezzo. Cosa lo muove è spiegato in [perché sale il prezzo dell'oro](perche-sale-il-prezzo-oro.html).""",
+     "faq": [("Quanto vale un grammo di oro a 18 carati?", "Il 75% del prezzo dell'oro puro. Nella tabella qui sopra trovi il valore con le ultime quotazioni."),
+             ("Cosa vuol dire 750 su un gioiello?", "Che contiene 750 parti di oro su 1.000, cioè è a 18 carati."),
+             ("Il compro oro può pagarmi in contanti?", "Solo sotto i 500 euro. Da quella cifra in su deve usare un pagamento tracciabile, per esempio un bonifico."),
+             ("Oro usato e oro nuovo valgono uguale?", "Il metallo sì, a parità di carati. In gioielleria però paghi anche lavorazione, marchio, IVA e margine del negozio, che quando rivendi a peso non recuperi.")],
+     "collegate": ["oro", "inflazione", "euro-dollaro"]},
+
+    {"nome": "bollo-auto", "file": "bollo-auto-2027-chi-non-paga.html", "data": "2027-01-01",
+     "titolo": "Bollo auto 2027: chi non lo paga più",
+     "descr": "Dal 1° gennaio 2027 niente bollo per un'auto a benzina o diesel fino a 80 kW a persona. Requisiti, moto, seconda auto, famiglie numerose e come controllare i kW.",
+     "breve": "Dal 1° gennaio 2027 i privati non pagano il bollo per una sola auto a benzina o diesel, anche ibrida, con potenza fino a 80 kW e assicurata. Chi non ha un'auto così può avere l'esenzione per una moto.",
+     "testo": """## I requisiti
+Lo stabilisce la legge di bilancio 2027 (legge 242 del 30 dicembre 2026, articolo 1, commi 5-13). Devono valere tutti insieme:
+
+- l'auto è intestata a una **persona fisica**, non a una società;
+- va a **benzina o gasolio**, anche insieme a un'altra alimentazione, come nelle ibride;
+- la potenza non supera **80 kW**, circa 109 cavalli;
+- l'auto è **assicurata**;
+- è **una sola** per persona.
+
+Nella legge non c'è un limite di reddito, e l'esenzione non vale solo per il 2027: resta anche per gli anni dopo.
+
+## Dove leggo i kW della mia auto
+Sul libretto di circolazione, alla voce **P.2**. Se c'è scritto 80 sei dentro, se c'è scritto 81 paghi il bollo intero: non si paga solo la parte in più.
+
+## Da quando vale
+Conta la **data entro cui dovresti pagare**, non il mese in cui è scaduto il vecchio bollo. L'esenzione copre i pagamenti il cui termine ordinario cade dal **1° gennaio 2027** in poi. I bolli da pagare entro il 2026 restano dovuti, anche se sei in ritardo.
+
+## Quanto si risparmia
+Con la tariffa nazionale di base di 2,58 euro per kW, per auto Euro 4 o più recenti:
+
+| Potenza | Bollo che non paghi |
+|---|---|
+| 50 kW | 129 € |
+| 60 kW | circa 155 € |
+| 70 kW | circa 181 € |
+| 80 kW | circa 206 € |
+
+Molte Regioni applicano importi diversi, quindi la tua cifra può cambiare.
+
+## Ho due auto: quale non paga?
+Non scegli tu. Se sono intestate entrambe a te e hanno tutte e due fino a 80 kW, l'esenzione va a quella con **meno kW**. L'altra paga.
+
+Il limite è per persona, non per famiglia: se un'auto è intestata a te e una al tuo partner, ognuno può avere la sua esenzione.
+
+Se durante l'anno cambi auto, non puoi avere una seconda esenzione per lo stesso anno.
+
+## Moto e motorini
+- **Moto a benzina:** esenzione per una sola, senza limite di potenza, ma solo se non hai un'auto fino a 80 kW a tuo nome.
+- **Ciclomotori:** esenzione per uno solo, se non hai già quella per l'auto o per la moto.
+
+## Famiglie con più di tre figli
+C'è un contributo annuale dell'INPS pari al bollo pagato, fino a **385,71 euro**. Servono almeno quattro figli, di cui uno minorenne al 1° gennaio, e un'auto a benzina o diesel da sei a nove posti, fino a 133 kW. Chi lo prende non ha l'esenzione sugli altri veicoli della famiglia.
+
+Le modalità devono essere stabilite con un decreto, previsto entro 30 giorni dall'inizio del 2027.
+
+## Regioni a statuto speciale
+Dove il bollo è un tributo proprio della Regione o della Provincia autonoma, l'esenzione vale **dopo un accordo con lo Stato**. Se vivi in una Regione a statuto speciale o nelle province di Trento e Bolzano, controlla sul sito dell'ente prima di non pagare.
+
+## Devo fare domanda?
+Per l'esenzione la legge non parla di una domanda: prevede che il Pubblico registro automobilistico passi i dati agli enti che riscuotono il bollo. Prima della tua scadenza controlla comunque la posizione sul sito della Regione o dell'ACI. Se hai l'addebito automatico, verifica che non parta lo stesso.
+
+## E chi ha un'auto molto potente?
+Solo per le scadenze ordinarie del 2027, il superbollo si paga sopra i **200 kW** invece che sopra i 185: 20 euro per ogni kW in più.""",
+     "faq": [("La mia auto ibrida paga il bollo nel 2027?", "Non lo paga se è a benzina o diesel con motore elettrico, non supera 80 kW alla voce P.2 del libretto, è assicurata ed è l'unica esente a tuo nome."),
+             ("Con 85 kW pago solo la differenza?", "No. Sopra gli 80 kW il bollo si paga per intero."),
+             ("Le auto elettriche pagano il bollo?", "Questa esenzione riguarda benzina e diesel, anche ibridi. Per le elettriche ci sono altre agevolazioni, che cambiano con la Regione e con gli anni dell'auto."),
+             ("L'esenzione vale solo per il 2027?", "No, parte dal 2027 e non ha una data di fine. È invece solo per il 2027 la nuova soglia del superbollo.")],
+     "collegate": ["obiettivo", "rata-prestito", "inflazione"]},
 ]
 
 PER_NOME = {g["nome"]: g for g in GUIDE}

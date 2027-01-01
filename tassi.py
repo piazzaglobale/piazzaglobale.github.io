@@ -55,6 +55,11 @@ def rata(capitale, tasso_annuo, anni):
     return capitale / n if r == 0 else capitale * r / (1 - (1 + r) ** -n)
 
 
+def capitale(rata_mese, tasso_annuo, anni):
+    """Il mutuo che si ripaga con una certa rata (il contrario di rata)."""
+    return rata_mese / rata(1, tasso_annuo, anni)
+
+
 def netto(c, anni, t, tipo):
     """Capitale finale al netto di tasse e bollo. tipo: conto, vincolato, stato."""
     for _ in range(anni):
@@ -94,6 +99,19 @@ def box(G, nome, quot):
             [G.numero(t, 1, "it") + "%"] + [G.numero(rata(100000, t, a), 0, "it") + " €" for a in anni] for t in tassi]),
             "Rata costante, solo capitale e interessi. Per 150.000 € moltiplica per 1,5; per 200.000 € per 2.")
         return medi + rate
+    if nome == "mutuo-stipendio":
+        t, anni = round(tasso(quot, "mutui")[0], 2), (20, 25, 30)
+        return _card("Mutuo possibile in base allo stipendio", _tabella(["Netto al mese", "Rata"] + [f"{a} anni" for a in anni], [
+            [G.numero(s, 0, "it") + " €", G.numero(s / 3, 0, "it") + " €"] + [G.numero(round(capitale(s / 3, t, a) / 1000) * 1000, 0, "it") + " €" for a in anni]
+            for s in (1200, 1400, 1500, 1600, 1800, 2000, 2500, 3000)]),
+            f"Rata pari a un terzo del netto, nessun altro debito, cifre arrotondate. Tasso {perc('mutui')}: media dei nuovi mutui di {mese('mutui')}, fonte {FONTE}.")
+    if nome == "oro-usato":
+        g = G.al_grammo(next(s for s in G.TX.OGGI if s["k"] == "oro"), quot)
+        if not g:
+            return ""
+        return _card("Quanto vale oggi un grammo di oro usato", _tabella(["Purezza", "Valore", "Meno 10%", "Meno 20%"], [
+            [n.split(" (")[0]] + [G.euro(g * q * k, "it") for k in (1, .9, .8)] for n, _, q in G.PUREZZE["oro"]]),
+            "Euro al grammo, dalle ultime quotazioni internazionali e dal cambio euro/dollaro. Le colonne «meno 10%» e «meno 20%» mostrano quanto ricevi se il negozio trattiene quel margine: sono esempi, ognuno decide il suo.")
     if nome == "rata-prestito":
         durate = (24, 36, 48, 60, 84)
         medi = _card("Tassi medi dei nuovi prestiti in Italia", _tabella(["Tipo", "Media"], [["Tasso senza spese", perc("prestiti")], ["TAEG, con le spese", perc("prestiti_taeg")]]),

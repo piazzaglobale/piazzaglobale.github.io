@@ -25,7 +25,8 @@ PAGINE = ("briefing", "index.html", "mercati.html", "quotazioni-oggi.html", "not
           "guide/cos-e-lo-spread-btp-bund.html", "guide/perche-bitcoin-sale-e-scende.html", "guide/cos-e-il-ftse-mib.html", "guide/cos-e-l-inflazione.html",
           "guide/tassi-bce-e-mutui.html", "guide/cos-e-un-etf.html", "guide/interesse-composto-calcolo.html", "guide/cos-e-un-dividendo.html",
           "guide/calcolo-rata-mutuo.html", "guide/quanto-rendono-10000-euro.html", "perche-la-borsa-sale-o-scende-oggi.html", "calendario-borsa-2027.html",
-          "calcolatori.html", "guide/calcolo-rata-prestito.html", "guide/quanto-risparmiare-al-mese.html")
+          "calcolatori.html", "guide/calcolo-rata-prestito.html", "guide/quanto-risparmiare-al-mese.html",
+          "guide/quanto-mutuo-posso-avere.html", "guide/oro-usato-quanto-vale-al-grammo.html", "guide/bollo-auto-2027-chi-non-paga.html")
 CONSIGLI = r"\b(compra|comprate|vendi|vendete|investi|investite|conviene comprare|conviene vendere|affrettati|guadagno sicuro|occasione da non perdere)\b"
 
 

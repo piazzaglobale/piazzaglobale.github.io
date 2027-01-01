@@ -1322,6 +1322,8 @@ def calcolatore(tipo, quot, cur=""):
     tt = lambda k: round(TS.tasso(quot, k)[0], 2)
     campi["mutuo"] = ("Calcola la rata del mutuo", [("c", "Importo del mutuo (€)", 150000, 1000), ("t", "Tasso annuo (%)", tt("mutui"), 0.1), ("a", "Anni", 25, 1)],
                       "Si parte dal tasso medio dei nuovi mutui in Italia: scrivi quello della tua offerta. Assicurazione, perizia, notaio e imposte non sono compresi.")
+    campi["stipendio"] = ("Quanto mutuo puoi avere", [("s", "Reddito netto al mese (€)", 1500, 50), ("d", "Altre rate che già paghi (€)", 0, 10), ("t", "Tasso annuo (%)", tt("mutui"), 0.1), ("a", "Anni", 30, 1)],
+                          "Stima con rate fino a un terzo del reddito e il tasso medio dei nuovi mutui in Italia, che puoi cambiare. Non è un'offerta: decide la banca.")
     campi["risparmi"] = ("Quanto rendono i tuoi soldi", [("c", "Somma (€)", 10000, 100), ("a", "Anni", 5, 1), ("k", "Tasso conto corrente (%)", tt("conti"), 0.1),
                                                          ("d", "Tasso deposito vincolato (%)", tt("vincolati"), 0.1), ("s", "Tasso titoli di Stato (%)", tt("btp10"), 0.1),
                                                          ("i", "Inflazione annua (%)", 2, 0.1)],

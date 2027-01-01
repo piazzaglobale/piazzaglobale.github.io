@@ -447,6 +447,13 @@
       return big(eu(x, 2) + " al mese") + "per " + n(m / 12) + (m === 12 ? " anno" : " anni") + ". Interessi totali: " + eu(x * m - v.c) + ". In tutto restituisci " + eu(x * m) +
         ".<br>Con un tasso più alto di 1 punto la rata sarebbe " + eu(rata(v.t + 1), 2) + ".";
     },
+    stipendio: function (v) {
+      var m = Math.min(40, Math.max(1, Math.round(v.a))) * 12, r = v.t / 1200, x = v.s / 3 - v.d, c = r ? x * (1 - Math.pow(1 + r, -m)) / r : x * m;
+      if (!v.s) return "Inserisci il reddito netto.";
+      if (x <= 0) return "Le rate che già paghi superano un terzo del reddito: con questa regola non resta spazio per un mutuo.";
+      return big("circa " + eu(Math.round(c / 1000) * 1000)) + "in " + n(m / 12) + (m === 12 ? " anno" : " anni") + ", con una rata di " + eu(x) + " al mese. Se il mutuo copre l'80%, la casa può costare circa " +
+        eu(Math.round(c / 800) * 1000) + ".";
+    },
     risparmi: function (v) {
       var a = Math.min(50, Math.max(1, Math.round(v.a)));
       function fine(t, tasse, conto) {

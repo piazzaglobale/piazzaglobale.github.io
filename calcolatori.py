@@ -13,6 +13,7 @@ ORE_VIDEO = {"notizia": (12, 30), "mercati": (19, 0)}     # quando escono sui so
 # nome della guida, titolo, che cosa fa, etichetta breve per la home ("" = non in home)
 VOCI = [
     ("rata-mutuo", "Rata del mutuo", "Importo, tasso e anni: vedi la rata e gli interessi totali.", "Mutuo"),
+    ("mutuo-stipendio", "Quanto mutuo puoi avere", "Dallo stipendio alla cifra che la banca potrebbe darti.", ""),
     ("rata-prestito", "Rata di un prestito", "Quanto paghi al mese e quanto ti costa davvero in tutto.", "Prestito"),
     ("diecimila-euro", "Quanto rendono i tuoi soldi", "Conto, deposito e titoli di Stato a confronto, tasse già tolte.", "I tuoi risparmi"),
     ("obiettivo", "Quanto mettere da parte al mese", "Scegli la cifra e gli anni: esce quanto serve ogni mese.", "Obiettivo"),

@@ -1,5 +1,5 @@
 """Pubblica tramite Buffer i 2 video del giorno (spiegone alle 12:30, reel alle 19:00, ora italiana) su TikTok
-e su ogni altro canale video collegato a Buffer: YouTube (come Short) e Instagram (come Reel).
+e su ogni altro canale video collegato a Buffer: YouTube (come Short), Instagram e Facebook (come Reel).
 
 Gira su GitHub Actions dopo ogni aggiornamento programmato del sito, quindi funziona anche a PC spento.
 Serve il segreto BUFFER_API_KEY (Buffer → Settings → API). Senza, lo script non fa nulla e non dà errore.
@@ -22,7 +22,7 @@ from config_sito import TELEGRAM, URL_SITO
 
 ORG = "6b296d483ae4417e2010f336"        # organizzazione Buffer di Piazza Globale
 CANALE = "6b296d9901be4a856ca05c3a"     # TikTok @piazzaglobale_news (sempre presente)
-VIDEO_OK = ("tiktok", "youtube", "instagram")   # servizi che accettano i nostri video verticali
+VIDEO_OK = ("tiktok", "youtube", "instagram", "facebook")   # servizi che accettano i nostri video verticali
 try:
     ROMA = ZoneInfo("Europe/Rome")
 except Exception:   # Windows senza tzdata: solo per le prove locali (ora solare)
@@ -112,19 +112,20 @@ def carica_video(chiave, url, nome):
 
 
 def adatta(testo, servizio):
-    """La didascalia nasce per TikTok: per YouTube e Instagram cambiano hashtag e link."""
-    if servizio == "youtube":
-        # su YouTube i link nella descrizione sono cliccabili e non esiste il "link in bio"
-        sito = URL_SITO.rstrip("/") + "/?utm_source=youtube&utm_campaign=youtube"
-        testo = re.sub(r"(/guide/[\w-]+\.html)", r"\1?utm_source=youtube&utm_campaign=youtube", testo)
+    """La didascalia nasce per TikTok: per gli altri social cambiano hashtag e link."""
+    if servizio in ("youtube", "facebook"):
+        # qui i link nel testo sono cliccabili e non esiste il "link in bio"
+        da = f"utm_source={servizio}&utm_campaign={servizio}"
+        sito = URL_SITO.rstrip("/") + "/?" + da
+        testo = re.sub(r"(/guide/[\w-]+\.html)", lambda m: m.group(1) + "?" + da, testo)
         tg = f"https://t.me/{TELEGRAM}" if TELEGRAM else ""
         testo = testo.replace("link in bio o su Telegram", "su Telegram")
         testo = testo.replace("Telegram: link in bio", f"Telegram: {tg}\n🌐 Grafici e notizie: {sito}" if tg else f"il sito: {sito}")
         testo = testo.replace("link in bio", sito)
-        testo = testo.replace("#imparacontiktok", "#shorts")
+        testo = testo.replace("#imparacontiktok", "#shorts" if servizio == "youtube" else "#reels")
     elif servizio == "instagram":
         testo = testo.replace("#imparacontiktok", "#reels")
-    if servizio != "youtube":   # qui i link non sono cliccabili: basta l'indirizzo del sito, facile da ricordare
+    if servizio not in ("youtube", "facebook"):   # qui i link non sono cliccabili: basta l'indirizzo del sito, facile da ricordare
         testo = re.sub(r"https://([\w.-]+)/guide/[\w-]+\.html", r"\1", testo)
     return testo
 
@@ -171,6 +172,8 @@ def extra(servizio, testo, brano=None, storia=False):
     if servizio == "youtube":
         titolo = testo.split("\n")[0].strip()[:95] + " #shorts"
         return ', metadata: { youtube: { type: short, title: %s, categoryId: "27", madeForKids: false } }' % json.dumps(titolo)
+    if servizio == "facebook":
+        return ", metadata: { facebook: { type: reel } }"
     if storia:
         return ", metadata: { instagram: { type: story, shouldShareToFeed: false } }"
     if servizio == "instagram":

@@ -38,6 +38,8 @@ def impostazioni(servizio, testo, storia=False):
         return "metadata: { youtube: { type: short, title: %s, categoryId: \"27\", madeForKids: false } }" % json.dumps(testo.split("\n")[0].strip()[:90] + " #shorts")
     if servizio == "instagram":
         return "metadata: { instagram: { type: %s, shouldShareToFeed: %s, isAiGenerated: true%s } }" % (("story", "false", "") if storia else ("reel", "true", ", audio: null"))
+    if servizio == "facebook":     # Buffer non ha la casella "IA" per Facebook: la voce sintetica e' dichiarata nel video e nel testo
+        return "metadata: { facebook: { type: reel } }"
     return "metadata: { tiktok: { isAiGenerated: true } }"
 
 

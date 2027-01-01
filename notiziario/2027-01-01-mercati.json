@@ -1,0 +1,68 @@
+{
+ "giorno": "2027-01-01",
+ "tipo": "mercati",
+ "umore": "tensione",
+ "colore": "rosso",
+ "gancio": ["1.000 € in quest'azienda", "306 €", "un anno dopo: qual è?"],
+ "titolo_post": "1.000 € nel gruppo di Fiat e Jeep: dopo un anno ne restano 306 📉",
+ "punti": [
+  "Stellantis: −69% nel 2026, da 9,46 a 2,89 euro per azione",
+  "È il titolo peggiore tra i grandi della Borsa di Milano",
+  "Borsa di Milano (FTSE MIB): +15% nello stesso periodo",
+  "Melfi: produzione ferma fino al 10 febbraio"
+ ],
+ "domanda": "Ti aspettavi un calo così?",
+ "hashtag": "#stellantis #fiat #borsa #economia #finanza #imparacontiktok",
+ "fonti": ["Yahoo Finance (chiusure del 30 dicembre)", "Quotidiano Nazionale", "TimesLIVE", "Teleborsa"],
+ "pagina": "ftse-mib-oggi.html",
+ "scene": [
+  {
+   "voce": "C'è un'azienda famosa dove mille euro in un anno sono diventati {306|trecentosei},",
+   "titolo": ["MERCATI", "Mille euro diventati 306"],
+   "visuale": {"tipo": "foto", "foto": "piazza-affari", "foto2": "borsa-schermo", "cambia": "mille"}
+  },
+  {
+   "voce": "ed è Stellantis, il gruppo di Fiat, Peugeot e Jeep, che in Borsa ha perso quasi il {70%|settanta per cento}.",
+   "titolo": ["CHI È", "Stellantis, il gruppo di Fiat"],
+   "visuale": {
+    "tipo": "grafico",
+    "simbolo": "STLAM.MI",
+    "titolo": "Un'azione Stellantis nel 2026",
+    "da": "2025-12-30",
+    "unita": " €",
+    "dec": 2,
+    "nota": "Chiusure fino al 30 dicembre 2026 · Yahoo Finance"
+   }
+  },
+  {
+   "voce": "Il motivo è che vendite e guadagni calano da più di due anni e molti dubitano del rilancio,",
+   "titolo": ["PERCHÉ", "Molti dubitano del rilancio"],
+   "visuale": {"tipo": "foto", "foto": "fabbrica-auto"}
+  },
+  {
+   "voce": "mentre a Melfi la fabbrica resta ferma fino al {10|dieci} febbraio.",
+   "visuale": {"tipo": "mappa", "nome": "Melfi", "lon": 15.65, "lat": 41.0, "gradi": 12, "accesi": ["Italia"]}
+  },
+  {
+   "voce": "Eppure la Borsa di Milano è salita del {15%|quindici per cento}, quindi una singola azienda può crollare anche in un anno buono.",
+   "titolo": ["IL CONFRONTO", "Una crolla, la Borsa sale"],
+   "visuale": {
+    "tipo": "schede",
+    "voci": [
+     ["Milano", "La Borsa di Milano", "+15% nel 2026", "verde", "su"],
+     ["singola", "Stellantis", "−69% nel 2026", "rosso", "giu"]
+    ]
+   }
+  },
+  {
+   "voce": "E se vuoi sapere come va la Borsa, sul nostro sito trovi gratis il valore, il grafico e le notizie: link in bio.",
+   "titolo": ["GRATIS SUL NOSTRO SITO", "piazzaglobale.github.io"],
+   "perche": "E la Borsa di Milano, come va?",
+   "utile": [
+    ["valore", "Il valore", "aggiornato ogni giorno"],
+    ["grafico", "Grafico chiaro", "per vedere se sale o scende"],
+    ["notizie", "Le notizie", "che cosa muove la Borsa"]
+   ]
+  }
+ ]
+}

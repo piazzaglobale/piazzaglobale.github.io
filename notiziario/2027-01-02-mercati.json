@@ -1,0 +1,72 @@
+{
+ "giorno": "2027-01-02",
+ "tipo": "mercati",
+ "umore": "energia",
+ "colore": "verde",
+ "gancio": ["1.000 $ in Moderna", "8.600 $", "un anno dopo: perché?"],
+ "titolo_post": "Moderna: 1.000 $ sono diventati 8.600 in un anno. Ecco perché 📈",
+ "punti": [
+  "Moderna: +765% nel 2026, da 29,49 a 255,01 dollari per azione",
+  "È il titolo migliore tra i 500 dell'indice S&P 500",
+  "Il 19 agosto +177% in un giorno, dopo lo studio sul vaccino contro il melanoma",
+  "Il vaccino non è ancora approvato: risposta USA attesa entro il 28 giugno 2027"
+ ],
+ "domanda": "Te l'aspettavi da Moderna?",
+ "hashtag": "#moderna #wallstreet #borsa #economia #finanza #imparacontiktok",
+ "fonti": ["Yahoo Finance (chiusure del 31 dicembre)", "TIKR", "AOL", "AJMC"],
+ "pagina": "wall-street-oggi.html",
+ "scene": [
+  {
+   "voce": "Mille dollari in Moderna in un anno sono diventati più di {8.600|ottomilaseicento},",
+   "titolo": ["MERCATI", "Mille dollari diventati 8.600"],
+   "visuale": {"tipo": "foto", "foto": "new-york-giorno", "foto2": "borsa-schermo", "cambia": "anno"}
+  },
+  {
+   "voce": "ed è l'azienda del vaccino Covid, la migliore del {2026|duemilaventisei} tra le cinquecento grandi di Wall Street.",
+   "titolo": ["CHI È", "L'azienda del vaccino Covid"],
+   "visuale": {
+    "tipo": "grafico",
+    "simbolo": "MRNA",
+    "titolo": "Un'azione Moderna nel 2026",
+    "da": "2025-12-31",
+    "unita": " $",
+    "dec": 0,
+    "nota": "Chiusure fino al 31 dicembre 2026 · Yahoo Finance"
+   }
+  },
+  {
+   "voce": "Il motivo è un altro vaccino, che punta a evitare che un tumore della pelle ritorni dopo l'operazione,",
+   "titolo": ["PERCHÉ", "Un vaccino contro un tumore"],
+   "visuale": {"tipo": "foto", "foto": "new-york-sera"}
+  },
+  {
+   "voce": "e ad agosto, quando lo studio decisivo è andato bene, l'azione in un giorno è quasi triplicata.",
+   "visuale": {
+    "tipo": "foto",
+    "foto": "nyse-sala",
+    "numeri": [["+177%", "in un giorno, il 19 agosto 2026", "verde", "triplicata"]]
+   }
+  },
+  {
+   "voce": "Solo che il vaccino non è ancora approvato, e chi aveva l'azione al massimo del {2021|duemilaventuno} è ancora sotto di quasi metà.",
+   "titolo": ["ATTENZIONE", "L'altra faccia della storia"],
+   "visuale": {
+    "tipo": "schede",
+    "voci": [
+     ["approvato", "Il vaccino", "non ancora approvato", "oro", "pari"],
+     ["metà", "Dal massimo del 2021", "−47% alla chiusura", "rosso", "giu"]
+    ]
+   }
+  },
+  {
+   "voce": "E se vuoi capire come va Wall Street, sul nostro sito trovi gratis valore, grafico e notizie: link in bio.",
+   "titolo": ["GRATIS SUL NOSTRO SITO", "piazzaglobale.github.io"],
+   "perche": "E Wall Street, come va?",
+   "utile": [
+    ["valore", "Il valore", "aggiornato ogni giorno"],
+    ["grafico", "Grafico chiaro", "per vedere se sale o scende"],
+    ["notizie", "Le notizie", "che cosa muove la Borsa"]
+   ]
+  }
+ ]
+}
